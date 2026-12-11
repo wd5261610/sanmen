@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" type="image/png" href="/assets/brand-yuzhou.png" /><title>渔洲易选 · 商家后台</title><link rel="stylesheet" href="/admin/style.css?v=20261209g"><link rel="stylesheet" href="/admin/account-password.css?v=20261128b"><link rel="stylesheet" href="/admin/product-sale.css"><link rel="stylesheet" href="/admin/product-media.css"><link rel="stylesheet" href="/admin/offline-stores.css"></head>
+<body>
+  <section id="login" class="login-screen" hidden>
+    <div class="login-brand"><img class="brand-mark yuzhou-brand" src="/assets/brand-yuzhou.png" alt="渔洲易选标识"><h1>渔洲易选商城</h1><p>商家管理后台</p></div>
+    <form id="login-form" class="login-card"><h2>欢迎登录</h2><p class="muted">管理商品、订单与店铺</p><label>账号<input name="username" value="admin" autocomplete="username" required></label><label>密码<input name="password" type="password" autocomplete="current-password" required></label><p id="login-error" class="error" role="alert"></p><button class="button primary" type="submit">登 录</button><span class="login-note">本机运行 · 数据保存在当前电脑</span></form>
+    <div class="login-footer">渔洲易选商城 · 本地开发环境</div>
+  </section>
+  <div id="app" hidden>
+    <header class="topbar"><a class="logo" href="#dashboard"><img class="brand-dot yuzhou-brand" src="/assets/brand-yuzhou.png" alt="渔洲易选标识">商家后台</a><button id="collapse" class="top-icon" aria-label="折叠菜单">☰</button><span class="top-shop" id="shop-title">渔洲易选商城</span><div class="top-right"><span class="local-pill"><i></i> 本地运行</span><a href="/platform/" target="_blank" rel="noopener">总后台 ↗</a><a href="/" target="_blank" rel="noopener">查看小程序 ↗</a><details class="account-menu"><summary aria-label="账号菜单"><span id="account-name">管理员</span><span aria-hidden="true">▾</span></summary><div class="account-actions"><button type="button" data-change-password>修改密码</button><button type="button" id="logout">退出登录</button></div></details></div></header>
+    <aside class="sidebar"><div class="shop-panel"><img class="yuzhou-brand" src="/assets/brand-yuzhou.png" alt="渔洲易选标识"><div><strong id="sidebar-shop">渔洲易选商城</strong><span><i></i> 本机服务在线</span></div></div><div class="menu-search"><input id="menu-search" placeholder="搜索菜单" aria-label="搜索菜单"><span>⌕</span></div><nav id="menu"></nav><div class="sidebar-footer">LOCAL CONSOLE <span>v1.0</span></div></aside>
+    <main class="main"><div class="tab-strip"><a href="#dashboard">⌂</a><span id="current-tab">控制台</span><span class="tab-end">本地工作区</span></div><div class="content"><div class="breadcrumb">控制台 <span>›</span> <span id="crumb">控制台</span></div><div id="view"></div></div><footer class="main-footer">渔洲易选商城 <span>本地数据库 · 与小程序共用数据</span></footer></main>
+  </div>
+  <dialog id="editor"><div class="dialog-header"><h2 id="editor-title"></h2><button data-close="editor" aria-label="关闭">×</button></div><form id="entity-form"></form></dialog>
+  <dialog id="detail"><div class="dialog-header"><h2 id="detail-title">订单详情</h2><button data-close="detail" aria-label="关闭">×</button></div><div id="detail-body"></div></dialog>
+  <dialog id="refund-partial"><div class="dialog-header"><h2 id="refund-partial-title">部分退款</h2><button data-close="refund-partial" aria-label="关闭">×</button></div><div id="refund-partial-body"></div></dialog>
+  <div id="toast" role="status" hidden></div>
+  <input id="upload-input" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+  <script type="module" src="/admin/app.mjs?v=20261209g"></script>
+</body></html>
