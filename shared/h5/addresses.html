@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>收货地址</title>
+  <link rel="stylesheet" href="/h5/css/style.css">
+  <style>
+    .addr-page { padding-bottom: 90px; }
+    .addr-head { position: sticky; top: 0; z-index: 12; background: #0c4da4; color: #fff; padding: 12px 14px; display: flex; align-items: center; }
+    .addr-head .back { width: 36px; font-size: 20px; line-height: 1; }
+    .addr-head .title { flex: 1; font-size: 16px; font-weight: 600; text-align: center; margin-right: 36px; }
+
+    .addr-list { padding: 12px; }
+    .addr-card { background: #fff; border-radius: 10px; padding: 14px; margin-bottom: 10px; box-shadow: 0 2px 8px rgba(0,0,0,.04); }
+    .addr-card .top { display: flex; align-items: center; gap: 8px; }
+    .addr-card .name { font-size: 15px; font-weight: 600; color: #222; }
+    .addr-card .phone { font-size: 13px; color: #666; }
+    .addr-card .badge { font-size: 11px; color: #0c4da4; background: #eef4fd; border-radius: 3px; padding: 1px 6px; }
+    .addr-card .detail { margin-top: 8px; font-size: 13px; color: #555; line-height: 1.6; }
+    .addr-card .ops { display: flex; justify-content: flex-end; gap: 14px; margin-top: 10px; font-size: 13px; color: #888; border-top: 1px solid #f4f4f4; padding-top: 10px; }
+    .addr-card .ops .primary { color: #0c4da4; }
+    .addr-card .ops .danger { color: #df1119; }
+
+    .addr-add { position: fixed; left: 0; right: 0; bottom: 60px; padding: 10px 12px; background: #fff; border-top: 1px solid #eee; }
+    .addr-add button { width: 100%; height: 46px; border-radius: 23px; background: #0c4da4; color: #fff; font-size: 16px; font-weight: 600; }
+
+    .mask { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: flex-end; z-index: 100; }
+    .mask.show { display: flex; }
+    .sheet { width: 100%; background: #fff; border-radius: 14px 14px 0 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); }
+    .sheet h3 { font-size: 16px; font-weight: 600; margin-bottom: 6px; }
+    .field { display: flex; align-items: center; border-bottom: 1px solid #eee; height: 50px; }
+    .field label { flex-shrink: 0; width: 72px; font-size: 14px; color: #666; }
+    .field input { flex: 1; border: none; outline: none; font-size: 15px; background: transparent; }
+    .field.check { justify-content: space-between; }
+    .field.check input { flex: none; width: 18px; height: 18px; accent-color: #0c4da4; }
+    .sheet .btns { display: flex; gap: 10px; margin-top: 18px; }
+    .sheet .btns button { flex: 1; height: 44px; border-radius: 22px; font-size: 15px; }
+    .sheet .btns .cancel { background: #f2f4f5; color: #333; }
+    .sheet .btns .save { background: #0c4da4; color: #fff; font-weight: 600; }
+    .err { margin-top: 10px; color: #df1119; font-size: 13px; text-align: center; min-height: 18px; }
+    .empty { padding: 60px 20px; text-align: center; color: #999; font-size: 14px; }
+  </style>
+</head>
+<body class="page addr-page">
+  <div class="addr-head">
+    <div class="back" onclick="history.back()">‹</div>
+    <div class="title">收货地址</div>
+  </div>
+
+  <div class="addr-list" id="list"><div class="empty">加载中…</div></div>
+  <div class="addr-add"><button id="addBtn">新增收货地址</button></div>
+
+  <div class="mask" id="mask">
+    <div class="sheet">
+      <h3 id="sheetTitle">新增地址</h3>
+      <div class="field"><label>收货人</label><input id="fName" maxlength="30" placeholder="请输入收货人姓名"></div>
+      <div class="field"><label>手机号</label><input id="fPhone" type="tel" inputmode="numeric" maxlength="11" placeholder="请输入手机号"></div>
+      <div class="field"><label>详细地址</label><input id="fAddress" maxlength="200" placeholder="省市区 + 街道门牌"></div>
+      <div class="field check"><label>设为默认地址</label><input type="checkbox" id="fDefault"></div>
+      <div class="err" id="formErr"></div>
+      <div class="btns">
+        <button class="cancel" id="cancelBtn">取消</button>
+        <button class="save" id="saveBtn">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/h5/js/api.js"></script>
+  <script>
+    API.renderTabBar();
+
+    const returnTo = API.getQuery('returnTo');
+    const listEl = document.getElementById('list');
+    let rows = [];
+    let editing = null; // null=新增，否则为地址对象
+
+    const isOrderPick = Boolean(returnTo);
+
+    function render() {
+      if (!rows.length) {
+        listEl.innerHTML = '<div class="empty">还没有收货地址，先添加一个吧</div>';
+        return;
+      }
+      listEl.innerHTML = rows.map(a => `
+        <div class="addr-card" data-id="${API.escapeHtml(a.id)}" data-version="${a.version}">
+          <div class="top">
+            <span class="name">${API.escapeHtml(a.name)}</span>
+            <span class="phone">${API.escapeHtml(a.phone)}</span>
+            ${a.isDefault ? '<span class="badge">默认</span>' : ''}
+          </div>
+          <div class="detail">${API.escapeHtml(a.address)}</div>
+          <div class="ops">
+            ${a.isDefault && !isOrderPick ? '' : '<span class="primary" data-act="default">设为默认</span>'}
+            <span data-act="edit">编辑</span>
+            <span class="danger" data-act="delete">删除</span>
+          </div>
+        </div>
+      `).join('');
+
+      listEl.querySelectorAll('.addr-card').forEach(card => {
+        const id = card.dataset.id;
+        const row = rows.find(r => r.id === id);
+        // 订单页进来：点卡片即选用
+        card.addEventListener('click', () => {
+          if (!isOrderPick) return;
+          localStorage.setItem('checkout_address', id);
+          history.back();
+        });
+        card.querySelectorAll('[data-act]').forEach(el => {
+          el.addEventListener('click', ev => {
+            ev.stopPropagation();
+            const act = el.dataset.act;
+            if (act === 'edit') openSheet(row);
+            else if (act === 'delete') remove(row);
+            else if (act === 'default') setDefault(row);
+          });
+        });
+      });
+    }
+
+    async function load() {
+      try {
+        rows = await API.MemberAPI.addresses();
+        render();
+      } catch (err) {
+        if (err.code === 401) { location.href = '/h5/login.html?returnTo=' + encodeURIComponent(location.pathname + location.search); return; }
+        listEl.innerHTML = `<div class="empty">加载失败：${API.escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function openSheet(row) {
+      editing = row || null;
+      document.getElementById('sheetTitle').textContent = row ? '编辑地址' : '新增地址';
+      document.getElementById('fName').value = row ? row.name : '';
+      document.getElementById('fPhone').value = row ? row.phone : '';
+      document.getElementById('fAddress').value = row ? row.address : '';
+      document.getElementById('fDefault').checked = row ? Boolean(row.isDefault) : !rows.length;
+      document.getElementById('formErr').textContent = '';
+      document.getElementById('mask').classList.add('show');
+    }
+    function closeSheet() { document.getElementById('mask').classList.remove('show'); }
+
+    async function save() {
+      const name = document.getElementById('fName').value.trim();
+      const phone = document.getElementById('fPhone').value.trim();
+      const address = document.getElementById('fAddress').value.trim();
+      const isDefault = document.getElementById('fDefault').checked;
+      const err = document.getElementById('formErr');
+      if (!name) { err.textContent = '请填写收货人'; return; }
+      if (!/^1[3-9]\d{9}$/.test(phone)) { err.textContent = '请填写正确的手机号'; return; }
+      if (!address) { err.textContent = '请填写详细地址'; return; }
+
+      const btn = document.getElementById('saveBtn');
+      btn.disabled = true; btn.textContent = '保存中...';
+      try {
+        if (editing) {
+          await API.MemberAPI.updateAddress(editing.id, { name, phone, address, isDefault, version: editing.version });
+        } else {
+          await API.MemberAPI.createAddress({ name, phone, address, isDefault });
+        }
+        closeSheet();
+        await load();
+      } catch (e) {
+        err.textContent = e.message;
+      } finally {
+        btn.disabled = false; btn.textContent = '保存';
+      }
+    }
+
+    async function remove(row) {
+      if (!confirm('删除这个地址？')) return;
+      try {
+        await API.MemberAPI.deleteAddress(row.id, { version: row.version });
+        await load();
+      } catch (e) { alert(e.message); }
+    }
+
+    async function setDefault(row) {
+      try {
+        await API.MemberAPI.updateAddress(row.id, { name: row.name, phone: row.phone, address: row.address, isDefault: true, version: row.version });
+        await load();
+      } catch (e) { alert(e.message); }
+    }
+
+    document.getElementById('addBtn').addEventListener('click', () => openSheet(null));
+    document.getElementById('cancelBtn').addEventListener('click', closeSheet);
+    document.getElementById('saveBtn').addEventListener('click', save);
+    document.getElementById('mask').addEventListener('click', e => { if (e.target.id === 'mask') closeSheet(); });
+
+    load();
+  </script>
+</body>
+</html>

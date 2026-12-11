@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>协议</title>
+  <link rel="stylesheet" href="/h5/css/style.css">
+  <style>
+    .ag-head { position: sticky; top: 0; z-index: 12; background: #0c4da4; color: #fff; padding: 12px 14px; display: flex; align-items: center; }
+    .ag-head .back { width: 36px; font-size: 20px; line-height: 1; }
+    .ag-head .title { flex: 1; font-size: 16px; font-weight: 600; text-align: center; margin-right: 36px; }
+    .ag-body { background: #fff; padding: 18px 16px 40px; }
+    .ag-body h1 { font-size: 19px; font-weight: 700; text-align: center; }
+    .ag-body .updated { margin-top: 6px; text-align: center; font-size: 12px; color: #999; }
+    .ag-body h2 { margin-top: 22px; font-size: 15px; font-weight: 600; color: #0c4da4; }
+    .ag-body p { margin-top: 8px; font-size: 14px; color: #444; line-height: 1.85; }
+    .tabs { display: flex; background: #fff; border-bottom: 1px solid #f0f0f0; }
+    .tabs div { flex: 1; text-align: center; font-size: 14px; color: #666; padding: 11px 0; }
+    .tabs div.active { color: #0c4da4; font-weight: 600; position: relative; }
+    .tabs div.active::after { content: ""; position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: 26px; height: 2px; background: #0c4da4; }
+  </style>
+</head>
+<body class="page">
+  <div class="ag-head">
+    <div class="back" onclick="history.back()">‹</div>
+    <div class="title">协议与政策</div>
+  </div>
+  <div class="tabs">
+    <div id="tabTerms">用户协议</div>
+    <div id="tabPrivacy">隐私政策</div>
+  </div>
+  <div class="ag-body" id="body"></div>
+
+  <script src="/h5/js/agreements.js"></script>
+  <script>
+    const params = new URLSearchParams(location.search);
+    let type = params.get('type') === 'privacy' ? 'privacy' : 'terms';
+
+    function render() {
+      const data = window.AGREEMENTS || {};
+      const doc = type === 'privacy' ? data.privacy : data.terms;
+      document.getElementById('tabTerms').classList.toggle('active', type === 'terms');
+      document.getElementById('tabPrivacy').classList.toggle('active', type === 'privacy');
+      if (!doc) { document.getElementById('body').innerHTML = '<p>协议内容暂不可用</p>'; return; }
+      document.getElementById('body').innerHTML = `
+        <h1>${doc.title || ''}</h1>
+        <div class="updated">更新日期：${(doc.updatedAt || data.updatedAt || '').replace(/-/g, '.')}</div>
+        ${(doc.sections || []).map(s => `
+          <h2>${s.heading || ''}</h2>
+          ${(s.paragraphs || []).map(p => `<p>${p}</p>`).join('')}
+        `).join('')}
+      `;
+    }
+
+    document.getElementById('tabTerms').addEventListener('click', () => { type = 'terms'; render(); });
+    document.getElementById('tabPrivacy').addEventListener('click', () => { type = 'privacy'; render(); });
+    render();
+  </script>
+</body>
+</html>
