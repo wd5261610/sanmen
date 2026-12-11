@@ -1,0 +1,51 @@
+export function createGroupDataPage({ api, esc, refresh, toast }) {
+  let period = 'day', date = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10), current;
+  const quantity = units => units == null ? '—' : (Number(units) / 10000).toFixed(2);
+  const four = units => (Number(units || 0) / 10000).toFixed(4);
+  const labels = { day: '日报', week: '周报', month: '月报', quarter: '季度报表' };
+  const table = (headers, rows) => `<div class="table-wrap"><table><thead><tr>${headers.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.length ? rows.map(row => `<tr>${row.map(v => `<td>${v}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${headers.length}" class="muted">暂无记录</td></tr>`}</tbody></table></div>`;
+  document.addEventListener('submit', async event => {
+    if (!['group-report-filter', 'group-voucher-config'].includes(event.target.id)) return;
+    event.preventDefault(); const form = event.target, data = new FormData(form);
+    if (form.id === 'group-report-filter') { period = String(data.get('period')); date = String(data.get('date')); return refresh(); }
+    const button = form.querySelector('button[type="submit"]'); if (button.disabled) return;
+    const enabled = data.get('enabled') === 'on';
+    if (enabled && !current.rule.enabled && !window.confirm('启用本地测试发放：从所选日期累计完整统计日，首轮3天合计的1%，次日00:59到账。旧待配置兑换计划将停止并保留历史。确认启用？')) return;
+    button.disabled = true;
+    try { await api('group-vouchers/rule', 'PUT', { version: current.rule.version, startDate: String(data.get('startDate')), enabled }); toast(enabled ? '发放规则已启用' : '发放规则已暂停'); await refresh(); }
+    catch (e) { toast(e.message); } finally { button.disabled = false; }
+  });
+  document.addEventListener('click', async event => {
+    const button = event.target.closest('[data-group-task],[data-group-export]'); if (!button || button.disabled) return;
+    if (button.hasAttribute('data-group-export')) {
+      const rows = [['统计日期','中奖消费券实付统计值','周期累计','期末未兑消费积分','期末消费券'], ...current.days.map(d => [d.date, four(d.turnoverUnits), four(d.cycleUnits), four(d.quotaUnits), four(d.consumptionUnits)])];
+      const blob = new Blob(['\ufeff' + rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = `拼团-${labels[period]}-${current.from}-${current.to}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); return;
+    }
+    button.disabled = true;
+    try { const result = await api('group-vouchers/run', 'POST', {}); toast(result.errors.length ? result.errors.map(e => e.message).join('；') : `已检查：统计${result.statistics}日，到账${result.issued}轮`); await refresh(); }
+    catch (e) { toast(e.message); } finally { button.disabled = false; }
+  });
+  return { async render() {
+    const data = await api('group-vouchers/reports?' + new URLSearchParams({ period, date })); current = data;
+    const s = data.summary, c = data.currentCycle, rule = data.rule;
+    const cards = [['拼团营业额',quantity(s.turnoverUnits),'中奖订单消费券实付'],['参团会员',s.participants,'期间去重 · '+s.paidOrders+'笔订单'],['已开奖团',s.drawnGroups,'十单一中奖'],['已发消费券',quantity(s.issuedUnits),'周期 '+quantity(s.cycleIssuedUnits??s.issuedUnits)+' · 直推即时 '+quantity(s.instantReferralUnits||0)],['已用消费券',quantity(s.usedUnits),'返本金另列 '+quantity(s.returnedUnits)],['期末消费积分',quantity(s.quotaUnits),'未兑积分存量，不累加']];
+    const progress = c && c.previousUnits ? Math.min(100, c.units / c.thresholdUnits * 100) : c ? Math.min(100, c.days / 3 * 100) : 0;
+    const allocations = data.rounds.flatMap(r => r.allocations.map(a => [esc(r.sequence),esc(a.memberName),quantity(a.quotaUnits),r.quotaUnits ? (a.quotaUnits/r.quotaUnits*100).toFixed(4)+'%' : '—',quantity(a.units),r.status==='completed'?'已发放、已扣等量积分':'已预留、待发放']));
+    const max = Math.max(1,...data.buckets.map(b=>b.turnoverUnits));
+    const trend = data.buckets.map(b=>`<div class="gv-trend-row"><span>${esc(b.date)}</span><div><i style="width:${b.turnoverUnits/max*100}%"></i></div><b>${b.turnoverUnits==null?esc(b.status):quantity(b.turnoverUnits)}</b></div>`).join('');
+    return `<link rel="stylesheet" href="/platform/group-data.css"><div class="page-heading"><div><h1>抽奖数据中心</h1><p>营业额、发放进度与消费积分，使用同一套真实记录核对。</p></div><a class="button" href="#groupWorkbench">抽奖工作台</a></div>
+      <div class="notice amber">本地测试 · ${esc(rule.enabled?'发放已启用':'发放未启用')}。营业额是中奖消费券统计数值，不是现金收入；消费积分与算力积分独立。</div>
+      <form id="group-report-filter" class="filters"><label>报表周期<select name="period">${Object.entries(labels).map(([k,v])=>`<option value="${k}" ${period===k?'selected':''}>${v}</option>`).join('')}</select></label><label>选择日期<input name="date" type="date" required value="${esc(date)}"></label><button class="button blue">查看报表</button><button type="button" class="button" data-group-export>导出数据CSV</button><span>${esc(data.from)} — ${esc(data.to)} · ${esc(data.ended?'周期已结束':'本期未结束')}</span></form>
+      <div class="gv-cards">${cards.map(([title,value,note])=>`<section class="panel gv-card"><span>${esc(title)}</span><strong>${esc(value)}</strong><small>${esc(note)}</small></section>`).join('')}</div>
+      <div class="gv-columns"><section class="panel gv-progress"><div class="gv-section"><h2>当前业务周期</h2><span class="badge">${esc(c?.status||'等待首个完整统计日')}</span></div>${c?`<p>自 ${esc(c.cycleStart)} 起，已统计 <b>${esc(c.days)}</b> 天</p><div class="gv-meter"><i style="width:${progress}%"></i></div><div class="gv-progress-values"><span>本期累计 <b>${quantity(c.units)}</b></span><span>上一期 <b>${quantity(c.previousUnits)}</b></span><span>增长门槛 <b>${quantity(c.thresholdUnits)}</b></span><span>尚差 <b>${quantity(c.shortfallUnits)}</b></span></div><p class="muted">${c.previousUnits?'至少3个完整日，累计达到上一周期的115%才发放。':'首轮累计3个完整日，按合计1%发放。'}</p>`:`<p class="muted">${esc(data.dataStatus)}</p>`}<p class="muted">待发 ${data.pending.rounds} 轮 · 中奖商品待履约 ${data.pending.fulfillment} 单</p></section>
+      <section class="panel gv-config"><h2>消费券发放设置</h2><form id="group-voucher-config"><label>完整统计日起算<input name="startDate" type="date" required value="${esc(rule.startDate)}" ${data.currentCycle?'readonly':''}></label><label class="gv-switch"><input name="enabled" type="checkbox" ${rule.enabled?'checked':''}>启用本地测试发放</label><p class="muted">每天包含23:59整分钟，次日00:59发放。暂停保留记录和预留积分；开启会停止旧待配置兑换计划。</p><div class="heading-actions"><button class="button blue" type="submit">保存发放设置</button><button type="button" class="button" data-group-task>检查到期任务</button></div></form></section></div>
+      <section class="panel"><div class="gv-section"><h2>${esc(labels[period])} · 营业额趋势</h2><span class="muted">${period==='quarter'?'三个月对比，期末存量不相加':'按已结统计日对比'} · 非现金收入</span></div><div class="gv-trend">${trend||'<p class="muted">暂无已结日趋势</p>'}</div>${period==='quarter'?table(['月份','中奖消费券统计值','参团会员（去重）','已开奖团','已发消费券','月末未兑消费积分'],data.buckets.map(b=>[esc(b.date),quantity(b.turnoverUnits),esc(b.participants??'—'),esc(b.drawnGroups??'—'),quantity(b.issuedUnits),quantity(b.quotaUnits)])):''}</section>
+      <section class="panel"><div class="gv-section"><h2>${esc(labels[period])} · 日数据明细</h2><span class="muted">4位账务精度，界面显示2位</span></div>${table(['统计日','中奖消费券统计值','业务周期累计','累计天数','未兑消费积分','消费券存量','达标轮次'],data.days.map(d=>[esc(d.date),quantity(d.turnoverUnits),quantity(d.cycleUnits),esc(d.cycleDays),quantity(d.quotaUnits),quantity(d.consumptionUnits),d.roundId?'已达标':'—']))}</section>
+      <section class="panel"><div class="gv-section"><h2>发放轮次与到账核对</h2><span class="muted">统计日和实际到账日分别归属</span></div>${table(['轮次','统计周期','本期/上期','应发消费券','已发消费券','计划到账','实际到账','状态'],data.rounds.map(r=>[esc(r.sequence),esc(r.cycleStart+' 至 '+r.cycleEnd),quantity(r.turnoverUnits)+' / '+quantity(r.previousTurnoverUnits),quantity(r.totalUnits),quantity(r.issuedUnits||0),esc(new Date(r.dueAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})),r.issuedAt?esc(new Date(r.issuedAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})):'—',r.status==='completed'?'已完成':'待发放']))}</section>
+      <section class="panel"><div class="gv-section"><h2>会员消费积分分配</h2><span class="muted">团长与会员按同一23:59未兑积分比例分配</span></div>${table(['轮次','会员','快照消费积分','占比','发消费券/扣积分','状态'],allocations)}</section>
+      <section class="panel"><div class="gv-section"><h2>未中奖直推即时兑券（待确认）</h2><span class="muted">现金版：未中奖订单金额×2%，扣直接推荐人等量可用消费积分，发消费券60%＋抵扣券40%；积分不足按可用额度发，不补欠</span></div>${table(['推荐人','直推未中奖订单','应兑','实际兑换','不足未兑（不补欠）','发生时间','状态'],(data.instantExchanges||[]).map(r=>[esc(r.inviterName),esc(r.orders),quantity(r.requestedUnits),quantity(r.issuedUnits),quantity(r.unreleasedUnits),esc(new Date(r.executedAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})),r.status==='reversed'?'已冲回':r.status==='completed'?'已到账':'可用积分不足']))}</section>
+      <section class="panel"><div class="gv-section"><h2>消费券与消费积分流转</h2><span class="muted">只核对已结日截止流水，不混入截点后的到账；消费积分入账按「中奖 / 团长」拆分（现金版团长改为发券，积分入账为0）</span></div>${data.closedFlow.cutoffAt?table(['账户','期初存量','本期入账','本期扣减','期末存量'],[['消费券',quantity(s.openingConsumptionUnits),quantity(data.closedFlow.consumption.inflowUnits),quantity(data.closedFlow.consumption.outflowUnits),quantity(s.consumptionUnits)],['消费积分（合计）',quantity(s.openingQuotaUnits),quantity(data.closedFlow.quota.inflowUnits),quantity(data.closedFlow.quota.outflowUnits),quantity(s.quotaUnits)],['其中 · 中奖（消费券部分3倍）','—',quantity(data.closedFlow.quota.winnerUnits),'—','—'],['其中 · 团长（券激励，不计积分）','—',quantity(data.closedFlow.quota.leaderUnits),'—','—']]):'<p class="muted" style="padding:20px">暂无已结数据，未接入的期初存量显示为—。</p>'}</section>
+      <div class="gv-columns"><section class="panel"><div class="gv-section"><h2>商品贡献</h2><span class="muted">已开奖中奖订单</span></div>${table(['商品','开奖团数','消费券统计值'],data.contributions.products.map(r=>[esc(r.name),esc(r.groups),quantity(r.turnoverUnits)]))}</section><section class="panel"><div class="gv-section"><h2>团长贡献</h2><span class="muted">「消费券统计值」＝中奖订单消费券实付（与营业额同口径）；「团长激励」＝按开奖实际到账流水统计（消费券版为全团消费券×6% 积分，现金版为单笔售价5% 的消费券+抵扣券）</span></div>${table(['团长','开奖团数','消费券统计值','团长激励（券/积分合计）'],data.contributions.leaders.map(r=>[esc(r.name),esc(r.groups),quantity(r.turnoverUnits),quantity(r.leaderCreditUnits)]))}</section></div>`;
+  } };
+}

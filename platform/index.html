@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" type="image/png" href="/assets/brand-yuzhou.png" /><title>渔洲易选商城 · 总后台</title><link rel="stylesheet" href="/platform/style.css?v=20261205a"><link rel="stylesheet" href="/platform/lottery-form.css"><link rel="stylesheet" href="/admin/account-password.css?v=20261128b"><link rel="stylesheet" href="/admin/product-sale.css"><link rel="stylesheet" href="/admin/product-media.css"><link rel="stylesheet" href="/platform/offline-stores.css"></head>
+<body>
+<section id="login" hidden><div class="login-head">渔洲易选商城 <span>总后台</span></div><form id="login-form"><img class="avatar large yuzhou-brand" src="/assets/brand-yuzhou.png" alt="渔洲易选标识"><h1>平台管理登录</h1><p>使用分配给您的后台账号；监控账号登录后只能查看数据</p><label>用户名<input name="username" autocomplete="username" value="admin" required></label><label>密码<input name="password" autocomplete="current-password" type="password" required></label><div class="error" id="login-error" role="alert"></div><button class="button blue" type="submit">登 录</button><a href="/admin/">进入商家后台 →</a></form></section>
+<div id="app" hidden>
+  <header class="topbar"><a class="brand" href="#dashboard"><img class="yuzhou-brand brand-wordmark" src="/assets/brand-yuzhou.png" alt="渔洲易选标识">渔洲易选商城</a><button id="collapse" aria-label="折叠菜单">☰</button><nav id="tabbar" aria-label="已打开的页面"></nav><div class="top-actions"><a href="/admin/" target="_blank" rel="noopener">商家后台 ↗</a><details class="account-menu"><summary aria-label="账号菜单"><span id="username">平台管理</span><span aria-hidden="true">▾</span></summary><div class="account-actions"><button type="button" data-change-password>修改密码</button><button type="button" id="logout">退出登录</button></div></details></div></header>
+  <aside class="sidebar"><div class="user-panel"><div class="avatar">管</div><div><strong>平台管理</strong><small><i></i> 在线</small></div></div><label class="menu-search"><input id="menu-search" placeholder="搜索菜单" aria-label="搜索菜单"><span>⌕</span></label><nav id="menu" aria-label="管理菜单"></nav><div class="side-note">本地平台管理<span>资料 · 订单 · 财务 · 活动</span></div></aside>
+  <main id="main"><div class="workspace-bar"><span>⌂ <a href="#dashboard">总控制台</a></span><span id="crumb"></span><span class="mode"><i></i> 本地数据</span></div><div id="view" aria-live="polite"></div><footer>渔洲易选商城 <span>平台业务管理 · 操作记录可追溯</span></footer></main>
+</div>
+<dialog id="detail"><header><h2 id="detail-title">记录详情</h2><button id="close-detail" aria-label="关闭详情">×</button></header><div id="detail-body"></div></dialog>
+<div id="toast" role="status" hidden></div><script type="module" src="/platform/app.mjs?v=20261206b"></script>
+</body></html>
