@@ -1,0 +1,20 @@
+@import "../product/index.wxss";
+@import "../../styles/barter-theme.wxss";
+
+/* 易货详情与「好物优选详情」共用同一份样式表，版式逐块一致。
+   根节点带 .barter-theme，把品牌色变量 --brand 从橙色换成蓝色（变量定义在 app.wxss）。 */
+.bd-notice { display: block; margin-top: 22rpx; padding: 14rpx 18rpx; border-radius: 10rpx; background: var(--brand-soft, #f2f6fd); color: var(--brand, #0c4da4); font-size: 25rpx; line-height: 1.6; }
+/* 收货方式：配送 / 到店自提二选一。易货免运费，两种方式金额一致，不存在补差价。 */
+.sku-fulfill { border-top: 0; }
+.sku-fulfill-tip { display: block; margin-top: 16rpx; font-size: 24rpx; line-height: 1.5; }
+.barter-detail .detail-member-price { letter-spacing: 1rpx; }
+
+/* 自提：必须选具体门店并留可核实的提货人（与商城结算页同口径，2026-12-08）。
+   input 是原生组件，只给 padding 不给高度时全局 border-box 会把文字裁掉半行，必须显式给 height。 */
+.sku-pickup { border-top: 0; }
+.sku-pickup .sku-pickup-point { display: flex; align-items: center; justify-content: space-between; width: 100%; height: 76rpx; margin-top: 14rpx; padding: 0 18rpx; border: 1rpx solid #e2e6eb; border-radius: 10rpx; background: #fbfcfd; font-size: 26rpx; color: #182c46; text-align: left; }
+.sku-pickup .sku-pickup-arrow { color: #9aa8b8; font-size: 34rpx; line-height: 1; }
+.sku-pickup .sku-pickup-contact { display: flex; flex-wrap: nowrap; gap: 14rpx; margin-top: 14rpx; }
+.sku-pickup .sku-pickup-contact input { flex: 1; min-width: 0; height: 76rpx; line-height: 76rpx; padding: 0 18rpx; border: 1rpx solid #e2e6eb; border-radius: 10rpx; font-size: 26rpx; background: #fbfcfd; }
+/* 自提多了门店与两个输入框，小屏上弹层会顶出屏幕：给个上限并允许滚动。 */
+.barter-detail .sku-sheet { max-height: 88vh; overflow-y: auto; }

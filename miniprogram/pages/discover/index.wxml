@@ -1,0 +1,136 @@
+<wxs src="../../utils/clip.wxs" module="titleClip" />
+<view class="page discover-page">
+  <view class="discover-header">
+    <view style="height: {{statusBarHeight}}px;"></view>
+    <view style="height: {{navigationHeight}}px;"></view>
+    <view class="discover-search-box">
+      <view class="discover-search-symbol"></view>
+      <input class="discover-search-input" placeholder="搜索全网商品" placeholder-class="discover-search-placeholder" value="{{keyword}}" bindinput="onKeywordInput" bindconfirm="onSearch" confirm-type="search" maxlength="80" aria-label="搜索全网商品" />
+      <button class="discover-search-button" bindtap="onSearch">搜索</button>
+    </view>
+  </view>
+
+  <view class="discover-content">
+    <text wx:if="{{connectionError}}" class="connection-note">{{connectionError}}</text>
+    <button class="discover-news" bindtap="onAnnouncement" aria-label="商城头条，商城更新公告">
+      <text class="discover-news-label">商城
+头条</text>
+      <view class="discover-news-divider"></view>
+      <image class="discover-megaphone" src="/assets/discover-megaphone.png" mode="aspectFit" />
+      <text class="discover-news-copy">{{announcementTitle}}</text>
+      <view class="discover-chevron"></view>
+    </button>
+
+    <view class="discover-promo-panels">
+      <!-- 后台「好物优选装修」配的左右两个爆款位；没配就自动取近 30 天销量前二。
+           一个都没取到（新站没成交）时退回原来的两张贴图，页面不留空。 -->
+      <block wx:if="{{promoLeft || promoRight}}">
+        <button wx:if="{{promoLeft}}" class="discover-promo-panel promo-warm" data-id="{{promoLeft.id}}" bindtap="onPromo" aria-label="{{promoLeft.name}}">
+          <view class="discover-promo-head">
+            <text class="discover-promo-title">渔洲易选</text>
+            <text class="discover-promo-badge warm">每日推荐</text>
+          </view>
+          <image class="discover-promo-photo" src="{{promoLeft.image}}" mode="aspectFill" lazy-load="{{true}}" />
+          <text class="discover-promo-name">{{titleClip.cut(promoLeft.name, 14)}}</text>
+          <view class="discover-promo-price">
+            <text class="discover-promo-currency">¥</text>
+            <text class="discover-promo-amount">{{promoLeft.memberPrice}}</text>
+            <text wx:if="{{promoLeft.retailPrice}}" class="discover-promo-retail">¥{{promoLeft.retailPrice}}</text>
+          </view>
+        </button>
+        <button wx:if="{{promoRight}}" class="discover-promo-panel promo-cool" data-id="{{promoRight.id}}" bindtap="onPromo" aria-label="{{promoRight.name}}">
+          <view class="discover-promo-head">
+            <text class="discover-promo-title">热卖商品</text>
+            <text class="discover-promo-badge cool">人气爆款</text>
+          </view>
+          <image class="discover-promo-photo" src="{{promoRight.image}}" mode="aspectFill" lazy-load="{{true}}" />
+          <text class="discover-promo-name">{{titleClip.cut(promoRight.name, 14)}}</text>
+          <view class="discover-promo-price">
+            <text class="discover-promo-currency">¥</text>
+            <text class="discover-promo-amount">{{promoRight.memberPrice}}</text>
+            <text wx:if="{{promoRight.retailPrice}}" class="discover-promo-retail">¥{{promoRight.retailPrice}}</text>
+          </view>
+        </button>
+      </block>
+      <block wx:else>
+        <button class="discover-promo-panel" bindtap="onFeatured" aria-label="渔洲易选优选，每日推荐">
+          <image class="discover-promo-art" src="/assets/discover-featured.png" mode="scaleToFill" />
+        </button>
+        <button class="discover-promo-panel" bindtap="onPopular" aria-label="热卖商品，人气爆款">
+          <image class="discover-promo-art" src="/assets/discover-popular.png" mode="scaleToFill" />
+        </button>
+      </block>
+    </view>
+
+    <image class="discover-carnival" src="/assets/discover-carnival.png" mode="aspectFit" aria-label="主题嘉年华" />
+    <view class="discover-theme-banners">
+      <!-- 主题横幅：后台配了视频就播视频（自动静音循环、不显示原生控制条），否则仍然是图片 -->
+      <view wx:if="{{banner.type === 'video'}}" class="banner-stage discover-banner-stage">
+        <video id="bannerVideo" class="banner-video discover-lobster-video" src="{{banner.src}}" poster="{{banner.poster}}" autoplay="{{true}}" muted="{{bannerMuted}}" loop="{{true}}" controls="{{false}}" show-center-play-btn="{{false}}" show-fullscreen-btn="{{false}}" show-play-btn="{{false}}" enable-progress-gesture="{{false}}" object-fit="cover" bindplay="onBannerPlay" bindpause="onBannerPause" />
+        <!-- 透明点击层：video 是原生组件，部分机型收不到直接绑在 video 上的 tap -->
+        <view class="banner-hit" bindtap="onBannerToggle"></view>
+        <view wx:if="{{bannerControls}}" class="banner-controls">
+          <view class="banner-btn" catchtap="onBannerPlayToggle" aria-label="{{bannerPlaying ? '暂停' : '播放'}}">
+            <view wx:if="{{bannerPlaying}}" class="banner-ico-pause"><view class="bar"></view><view class="bar"></view></view>
+            <view wx:else class="banner-ico-play"></view>
+          </view>
+          <view class="banner-btn" catchtap="onBannerMuteToggle" aria-label="{{bannerMuted ? '开启声音' : '静音'}}">
+            <view class="banner-ico-speaker"></view>
+            <view wx:if="{{!bannerMuted}}" class="banner-ico-wave"></view>
+            <view wx:else class="banner-ico-slash"></view>
+          </view>
+        </view>
+      </view>
+      <button wx:else class="discover-theme-link" bindtap="onSeafood" aria-label="深海捕捞，营养美味">
+        <image class="discover-lobster-banner" src="{{banner.src || lobsterBanner}}" mode="aspectFill" />
+      </button>
+    </view>
+
+    <view class="discover-category-bar" style="top: {{headerHeight}}px;">
+      <scroll-view class="discover-category-scroll" scroll-x="{{true}}" show-scrollbar="{{false}}">
+        <view class="discover-category-list">
+          <button wx:for="{{categories}}" wx:key="*this" class="discover-category {{selectedCategory === item ? 'active' : ''}}" data-category="{{item}}" bindtap="onCategory" aria-label="分类：{{item}}">{{item}}</button>
+        </view>
+      </scroll-view>
+    </view>
+
+    <view class="discover-products">
+      <view wx:for="{{columns}}" wx:for-item="column" class="discover-product-column">
+        <button wx:for="{{column}}" wx:for-item="product" wx:key="id" class="discover-product-card" data-id="{{product.id}}" bindtap="onProduct" aria-label="{{product.name}}">
+          <image class="discover-product-image" src="{{product.image}}" style="height: {{product.imageHeight}}rpx;" mode="scaleToFill" lazy-load="{{true}}" />
+          <view class="discover-product-info">
+            <view class="discover-product-title">
+              <text class="discover-product-name">{{titleClip.cut(product.name, 20)}}</text>
+            </view>
+            <text wx:if="{{product.subtitle}}" class="discover-product-subtitle">{{product.subtitle}}</text>
+            <view wx:if="{{product.memberPrice}}" class="discover-price-group">
+              <view class="discover-price-row discover-retail-row">
+                <text class="discover-retail-amount">¥ {{product.retailPrice}}</text>
+                <text class="discover-price-tag discover-retail-tag">零售价</text>
+              </view>
+              <view class="discover-price-row discover-member-row">
+                <view class="discover-member-amount">
+                  <text class="discover-price-currency">¥</text>
+                  <text class="discover-member-price">{{product.memberPrice}}</text>
+                  <text wx:if="{{product.deduction}}" class="discover-deduction">(抵{{product.deduction}})</text>
+                </view>
+                <text class="discover-price-tag discover-member-tag">{{product.pickupDisabled ? '配送价' : '自提价'}}</text>
+              </view>
+            </view>
+            <text wx:else class="discover-price-pending">暂未定价</text>
+          </view>
+        </button>
+      </view>
+    </view>
+    <view wx:if="{{columns[0].length}}" class="discover-more">
+      <text wx:if="{{loading}}">正在加载…</text>
+      <text wx:elif="{{capped}}">已显示前 200 件，请用分类或搜索缩小范围</text>
+      <text wx:elif="{{noMore}}">没有更多了</text>
+      <text wx:else>上滑加载更多</text>
+    </view>
+    <view wx:if="{{!columns[0].length && !loading}}" class="discover-empty-state" style="min-height: calc(100vh - {{headerHeight}}px - 182rpx);">
+      <text>该分类暂无商品</text>
+      <button class="discover-reset-category" bindtap="onResetCategory">查看推荐好物</button>
+    </view>
+  </view>
+</view>

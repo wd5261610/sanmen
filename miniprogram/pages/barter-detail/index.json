@@ -1,0 +1,9 @@
+{
+  "navigationStyle": "custom",
+  "navigationBarTitleText": "易货专区",
+  "navigationBarBackgroundColor": "#0c4da4",
+  "navigationBarTextStyle": "white",
+  "backgroundColor": "#f3f3f3",
+  "enablePullDownRefresh": true,
+  "usingComponents": {}
+}

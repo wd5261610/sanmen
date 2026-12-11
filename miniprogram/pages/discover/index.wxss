@@ -1,0 +1,78 @@
+.discover-page { padding-bottom: 0; background: #0c4da4; }
+.discover-header { position: sticky; top: 0; z-index: 15; padding: 0 23rpx 20rpx 25rpx; background: #0c4da4; }
+.discover-search-box { display: flex; align-items: center; height: 66rpx; padding: 4rpx 9rpx 4rpx 14rpx; background: #fff; border: 1rpx solid #d7e1ec; border-radius: 10rpx; }
+.discover-search-symbol { position: relative; width: 25rpx; height: 25rpx; flex-shrink: 0; border: 3rpx solid #a9a9a9; border-radius: 50%; margin-right: 14rpx; }
+.discover-search-symbol::after { content: ""; position: absolute; width: 10rpx; height: 3rpx; right: -8rpx; bottom: -3rpx; background: #a9a9a9; transform: rotate(45deg); }
+.discover-search-input { flex: 1; min-width: 0; height: 52rpx; font-size: 27rpx; color: #252525; padding: 0; }
+.discover-search-placeholder { color: #808080; }
+.discover-search-button { flex-shrink: 0; width: 104rpx; height: 56rpx; line-height: 56rpx; margin-left: 12rpx; color: #fff; background: #df1119; border-radius: 10rpx; font-size: 27rpx; }
+.discover-content { position: relative; padding: 0 20rpx calc(152rpx + env(safe-area-inset-bottom)); background: #fff; border-radius: 24rpx 24rpx 0 0; }
+.discover-news { display: flex; align-items: center; width: 100%; height: 103rpx; margin-top: 18rpx; padding: 0 31rpx; border: 2rpx solid #4d6c9c; border-radius: 14rpx; background: #fffefd; text-align: left; }
+.discover-news-label { flex-shrink: 0; font-family: "STSong", "SimSun", serif; font-size: 33rpx; font-weight: bold; line-height: 37rpx; color: #0c4da4; white-space: pre-line; }
+.discover-news-divider { width: 1rpx; height: 51rpx; margin: 0 27rpx; background: #7e98bb; }
+.discover-megaphone { width: 33rpx; height: 36rpx; margin-right: 6rpx; flex-shrink: 0; }
+.discover-news-copy { flex: 1; font-size: 27rpx; white-space: nowrap; }
+.discover-chevron { width: 15rpx; height: 15rpx; border-top: 2rpx solid #5679a5; border-right: 2rpx solid #5679a5; transform: rotate(45deg); margin-right: 8rpx; }
+.discover-promo-panels { display: flex; gap: 18rpx; height: 350rpx; margin-top: 18rpx; }
+.discover-promo-panel { flex: 1; min-width: 0; height: 100%; border-radius: 12rpx; overflow: hidden; }
+/* 爆款位：后台指定的商品卡（左暖右冷，沿用原来两张贴图的底色） */
+.discover-promo-panel.promo-warm, .discover-promo-panel.promo-cool { box-sizing: border-box; padding: 14rpx 16rpx 12rpx; }
+.discover-promo-panel.promo-warm { background: #fdf1e8; }
+.discover-promo-panel.promo-cool { background: #f2efff; }
+.discover-promo-head { display: flex; align-items: center; justify-content: space-between; height: 44rpx; }
+.discover-promo-title { font-size: 27rpx; font-weight: 600; color: #2b2b2b; }
+.discover-promo-badge { height: 30rpx; padding: 0 12rpx; border-radius: 15rpx; font-size: 19rpx; line-height: 30rpx; color: #fff; }
+.discover-promo-badge.warm { background: #f5a623; }
+.discover-promo-badge.cool { background: #7b61ff; }
+.discover-promo-photo { display: block; width: 100%; height: 168rpx; margin-top: 10rpx; border-radius: 10rpx; background: #fff; }
+.discover-promo-name { display: block; margin-top: 8rpx; font-size: 23rpx; line-height: 32rpx; color: #4a4a4a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.discover-promo-price { display: flex; align-items: baseline; gap: 6rpx; margin-top: 2rpx; }
+.discover-promo-currency { font-size: 20rpx; color: #ff360c; }
+.discover-promo-amount { font-size: 31rpx; font-weight: 600; line-height: 34rpx; color: #ff360c; }
+.discover-promo-retail { font-size: 20rpx; color: #b0b0b0; text-decoration: line-through; }
+.discover-promo-art { width: 100%; height: 100%; }
+.discover-carnival { width: 298rpx; height: 56rpx; margin: 18rpx auto 11rpx; }
+.discover-theme-link { display: block; width: 100%; line-height: 0; }
+/* 横幅位 620rpx 高（内容宽 710rpx，比例约 1.15:1）：
+   2026-12-11 从 279rpx 加高——竖版商品视频（720x1052）在 2.55:1 的横条里
+   只能看到瓶身中间一条，产品与字幕都被裁掉。改后按 aspectFill 裁切，两瓶完整可见。 */
+.discover-lobster-banner { width: 100%; height: 620rpx; }
+/* 横幅视频与图片同尺寸，避免切换类型时页面跳动 */
+.discover-lobster-video { display: block; width: 100%; height: 620rpx; }
+/* 视频分支的外层容器：app.wxss 里 .banner-stage 固定 279rpx + overflow:hidden，
+   会把 620rpx 的 video 重新裁回 279rpx（图片分支没有这层，所以只改 wxss 不生效）。
+   这里用页面级覆盖，barter 页仍保持 279rpx。 */
+.discover-banner-stage { height: 620rpx; }
+.discover-category-bar { position: sticky; z-index: 10; margin: 20rpx -20rpx 0; padding: 0 18rpx; background: #fff; }
+.discover-category-scroll { display: block; width: 100%; height: 64rpx; overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
+.discover-category-scroll::-webkit-scrollbar { display: none; }
+.discover-category-list { display: inline-flex; height: 64rpx; align-items: stretch; }
+.discover-category { position: relative; flex-shrink: 0; height: 64rpx; padding: 0 20rpx; line-height: 64rpx; font-size: 28rpx; color: #8a8a8a; }
+.discover-category:first-child { padding-left: 10rpx; }
+.discover-category.active { font-weight: 600; color: #ff361e; font-size: 27rpx; }
+.discover-category.active::before { content: ""; position: absolute; bottom: 5rpx; left: 50%; width: 28rpx; height: 2rpx; background: #ff361e; transform: translateX(-50%); }
+.discover-products { display: flex; align-items: flex-start; gap: 9rpx; padding: 18rpx 6rpx 0; }
+.discover-product-column { flex: 1; min-width: 0; }
+.discover-product-card { display: block; width: 100%; margin-bottom: 18rpx; overflow: hidden; text-align: left; background: #fff; border-radius: 14rpx; font-family: Arial, "PingFang SC", "Microsoft YaHei", sans-serif; }
+.discover-product-image { width: 100%; }
+.discover-product-info { padding: 12rpx 8rpx 14rpx; }
+.discover-product-title { display: block; height: 34rpx; max-height: 34rpx; overflow: hidden; }
+.discover-enterprise-tag { flex-shrink: 0; height: 30rpx; padding: 0 9rpx; line-height: 30rpx; border-radius: 3rpx; color: #fff; background: #08bdec; font-size: 24rpx; }
+.discover-product-name { display: block; height: 34rpx; max-height: 34rpx; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #757575; font-size: 25rpx; line-height: 34rpx; }
+.discover-product-subtitle { display: block; padding-left: 17rpx; height: 34rpx; max-height: 34rpx; overflow: hidden; line-height: 34rpx; font-size: 25rpx; color: #a0a0a0; white-space: nowrap; text-overflow: ellipsis; }
+.discover-price-group { margin-top: 12rpx; }
+.discover-price-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6rpx 4rpx; }
+.discover-retail-row { min-height: 28rpx; }
+.discover-retail-amount { color: #a4a4a4; font-size: 27rpx; line-height: 25rpx; text-decoration: line-through; }
+.discover-price-tag { flex-shrink: 0; margin-left: auto; padding: 0 8rpx; min-height: 28rpx; line-height: 28rpx; font-size: 23rpx; white-space: nowrap; }
+.discover-retail-tag { color: #b5b5b5; background: #f6f6f6; }
+.discover-member-row { min-height: 34rpx; margin-top: 10rpx; }
+.discover-member-amount { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4rpx; min-width: 0; max-width: 100%; color: #ff360c; }
+.discover-price-currency { font-size: 27rpx; font-weight: 600; }
+.discover-member-price { font-size: 26rpx; line-height: 34rpx; font-weight: 600; }
+.discover-deduction { color: #0098ff; font-size: 25rpx; font-weight: 600; white-space: nowrap; }
+.discover-member-tag { color: #ff714e; background: #fff0eb; }
+.discover-price-pending { display: block; padding-top: 14rpx; color: #999; font-size: 27rpx; }
+.discover-empty-state { padding: 66rpx 20rpx; text-align: center; color: #999; font-size: 26rpx; }
+.discover-more { padding: 28rpx 20rpx 40rpx; text-align: center; color: #999; font-size: 24rpx; }
+.discover-reset-category { margin: 24rpx auto 0; color: #0c4da4; font-size: 26rpx; }

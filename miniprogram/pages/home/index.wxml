@@ -1,0 +1,120 @@
+<wxs src="../../utils/clip.wxs" module="titleClip" />
+<view class="page home-page">
+  <view class="home-header">
+    <view class="system-space" style="height: {{statusBarHeight}}px;"></view>
+    <view class="navigation-space" style="height: {{navigationHeight}}px;"></view>
+    <view class="search-box">
+      <view class="search-symbol"></view>
+      <input class="search-input" placeholder="搜索全网商品" placeholder-class="search-placeholder" value="{{keyword}}" bindinput="onKeywordInput" bindconfirm="onSearch" confirm-type="search" maxlength="80" aria-label="搜索全网商品" />
+      <button class="search-button" bindtap="onSearch">搜索</button>
+    </view>
+  </view>
+
+  <view class="home-content">
+    <text wx:if="{{connectionError}}" class="connection-note">{{connectionError}}</text>
+    <view class="hero">
+      <button class="hero-link" bindtap="onBanner" aria-label="绿色海鲜，查看海鲜热卖">
+        <image class="hero-image" src="{{banners.length ? banners[bannerIndex % banners.length].image : defaultBanner}}" mode="aspectFill" />
+      </button>
+      <view class="banner-dots">
+        <button wx:for="{{[0, 1, 2]}}" wx:key="*this" class="banner-dot {{bannerIndex === item ? 'selected' : ''}}" data-index="{{item}}" bindtap="onBannerSelect" aria-label="切换横幅 {{item + 1}}"></button>
+      </view>
+    </view>
+
+    <button class="announcement" bindtap="onAnnouncement">
+      <text class="announcement-label">今日
+公告</text>
+      <view class="announcement-divider"></view>
+      <text class="announcement-copy">{{announcementTitle}}</text>
+      <view class="chevron"></view>
+    </button>
+
+    <view class="promotions">
+      <view class="top-cards">
+        <button wx:if="{{!backendConnected || categoryMap.savings}}" class="art-card savings-card" bindtap="onCategory" data-category="savings" aria-label="{{categoryMap.savings ? categoryMap.savings.name : '自营专区'}}">
+          <view class="promotion-body savings-artwork">
+            <image class="savings-cover" src="/assets/home-savings-yupin.jpg" mode="aspectFill" />
+            <view class="section-title"><image class="section-title-shape" src="/assets/home-section-title.png" mode="scaleToFill" /><text class="section-title-label">{{categoryMap.savings ? categoryMap.savings.name : '自营专区'}}</text></view>
+          </view>
+        </button>
+        <button wx:if="{{!backendConnected || categoryMap.gifts}}" class="art-card gift-card" bindtap="onCategory" data-category="gifts" aria-label="{{categoryMap.gifts ? categoryMap.gifts.name : '特惠套餐'}}">
+          <view class="promotion-body gift-artwork">
+            <view class="gift-cover-frame"><image class="gift-cover" src="/assets/home-special-haishen.jpg" mode="widthFix" /></view>
+            <view class="section-title"><image class="section-title-shape" src="/assets/home-section-title.png" mode="scaleToFill" /><text class="section-title-label">{{categoryMap.gifts ? categoryMap.gifts.name : '特惠套餐'}}</text></view>
+          </view>
+        </button>
+      </view>
+      <button wx:if="{{!backendConnected || categoryMap.bestsellers}}" class="art-card bestsellers-card" bindtap="onCategory" data-category="bestsellers" aria-label="{{categoryMap.bestsellers ? categoryMap.bestsellers.name : '门店热卖'}}">
+        <view class="promotion-body">
+          <view class="bestseller-images">
+            <image class="bestseller-image" src="/assets/home-bestseller-299a.jpg" mode="aspectFill" />
+            <image class="bestseller-image" src="/assets/home-bestseller-fish.jpg" mode="aspectFill" />
+            <image class="bestseller-image" src="/assets/home-bestseller-salmon.jpg" mode="aspectFill" />
+          </view>
+          <view class="section-title"><image class="section-title-shape" src="/assets/home-section-title.png" mode="scaleToFill" /><text class="section-title-label">{{categoryMap.bestsellers ? categoryMap.bestsellers.name : '门店热卖'}}</text></view>
+        </view>
+      </button>
+      <button wx:if="{{!backendConnected || categoryMap.benefits}}" class="art-card benefits-card" bindtap="onCategory" data-category="benefits" aria-label="{{categoryMap.benefits ? categoryMap.benefits.name : '好物优选'}}">
+        <image wx:if="{{categoryMap.benefits && categoryMap.benefits.customArtwork}}" class="card-art" src="{{categoryMap.benefits.image}}" mode="scaleToFill" />
+        <view wx:else class="promotion-body">
+          <view class="promotion-panel strip-panel">
+            <image class="strip-photo" src="/assets/product-shrimp.png" mode="scaleToFill" />
+            <image class="strip-photo" src="/assets/product-shellfish.png" mode="scaleToFill" />
+            <text class="strip-copy">惠及大众</text>
+            <image class="strip-photo" src="/assets/home-benefit-white-fish.png" mode="scaleToFill" />
+            <image class="strip-photo" src="/assets/home-benefit-skewers.png" mode="scaleToFill" />
+          </view>
+          <view class="section-title"><image class="section-title-shape" src="/assets/home-section-title.png" mode="scaleToFill" /><text class="section-title-label">{{categoryMap.benefits ? categoryMap.benefits.name : '好物优选'}}</text></view>
+        </view>
+      </button>
+      <view class="bottom-cards">
+        <button wx:if="{{!backendConnected || categoryMap.group}}" class="art-card group-card" bindtap="onCategory" data-category="group" aria-label="{{categoryMap.group ? categoryMap.group.name : '团购专区'}}">
+          <view class="promotion-body">
+            <image class="group-cover" src="/assets/home-group-ss.jpg" mode="aspectFill" />
+            <view class="section-title"><image class="section-title-shape" src="/assets/home-section-title.png" mode="scaleToFill" /><text class="section-title-label">{{categoryMap.group ? categoryMap.group.name : '团购专区'}}</text></view>
+          </view>
+        </button>
+        <button wx:if="{{!backendConnected || categoryMap.frozen}}" class="art-card frozen-card" bindtap="onCategory" data-category="frozen" aria-label="易货交易">
+          <view class="promotion-body">
+            <image class="frozen-cover" src="/assets/home-barter-ship.jpg" mode="aspectFill" />
+            <view class="section-title"><image class="section-title-shape" src="/assets/home-section-title.png" mode="scaleToFill" /><text class="section-title-label">易货交易</text></view>
+          </view>
+        </button>
+      </view>
+    </view>
+
+    <view wx:if="{{extraCategories.length}}" class="extra-categories"><button wx:for="{{extraCategories}}" wx:key="id" class="primary-button" data-category="{{item.id}}" bindtap="onCategory">{{item.name}}</button></view>
+    <view class="home-products">
+      <view wx:for="{{homeProducts}}" wx:key="id" class="home-product-cell">
+        <button class="home-product-card" bindtap="onProduct" data-id="{{item.id}}" aria-label="{{item.name}}">
+          <image class="home-product-image" src="{{item.image}}" mode="scaleToFill" lazy-load="{{true}}" />
+          <view class="home-product-info">
+            <view class="home-product-title">
+              <text class="home-product-name">{{titleClip.cut(item.name, 22)}}</text>
+            </view>
+            <view class="home-price-row retail-row">
+              <text class="retail-amount">¥ {{item.retailPrice}}</text>
+              <text class="price-tag retail-tag">零售价</text>
+            </view>
+            <view class="home-price-row member-row">
+              <view class="member-amount">
+                <text class="price-currency">¥</text>
+                <text class="member-price">{{item.pickupPrice}}</text>
+                <text wx:if="{{item.deduction}}" class="deduction">(抵{{item.deduction}})</text>
+              </view>
+              <text class="price-tag member-tag">{{item.pickupDisabled ? '配送价' : '自提价'}}</text>
+            </view>
+          </view>
+        </button>
+      </view>
+    </view>
+    <text wx:if="{{homeLoading}}" class="home-products-status">正在加载商品…</text>
+    <view wx:elif="{{connectionError}}" class="home-products-error">
+      <text class="home-products-error-title">商品暂未加载</text>
+      <text class="home-products-error-copy">{{connectionError}}</text>
+      <button class="home-products-retry" bindtap="onRetryHome">重新加载</button>
+    </view>
+    <text wx:elif="{{homeLoaded && !homeProducts.length}}" class="home-products-status">暂无首页商品</text>
+    <text wx:elif="{{homeLoaded}}" class="no-more-data">没有更多数据了</text>
+  </view>
+</view>

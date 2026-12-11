@@ -1,0 +1,82 @@
+.home-header { position: sticky; top: 0; z-index: 15; background: #0c4da4; padding: 0 23rpx 27rpx 25rpx; }
+.search-box { display: flex; align-items: center; height: 66rpx; padding: 4rpx 9rpx 4rpx 14rpx; background: #fff; border: 1rpx solid #d7e1ec; border-radius: 10rpx; }
+.search-symbol { width: 25rpx; height: 25rpx; flex-shrink: 0; border: 3rpx solid #a9a9a9; border-radius: 50%; margin-right: 14rpx; position: relative; }
+.search-symbol::after { content: ""; position: absolute; width: 10rpx; height: 3rpx; right: -8rpx; bottom: -3rpx; background: #a9a9a9; transform: rotate(45deg); }
+.search-input { flex: 1; min-width: 0; height: 52rpx; font-size: 27rpx; color: #252525; padding: 0; }
+.search-placeholder { color: #808080; }
+.search-button { width: 104rpx; height: 56rpx; line-height: 56rpx; color: #fff; background: #df1119; border-radius: 10rpx; font-size: 27rpx; margin-left: 12rpx; flex-shrink: 0; }
+.home-content { background: #f3f3f3; border-radius: 19.737rpx 19.737rpx 0 0; padding: 19.737rpx 19.737rpx calc(138.158rpx + env(safe-area-inset-bottom)); position: relative; }
+.home-page { background: #f3f3f3; padding-bottom: 0; font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif; }
+.hero { position: relative; width: 100%; height: 297.697rpx; border-radius: 13.158rpx; overflow: hidden; }
+.hero-link, .hero-image { width: 100%; height: 100%; }
+.banner-dots { position: absolute; bottom: 21.382rpx; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 16.447rpx; }
+.banner-dot { width: 16.447rpx; height: 16.447rpx; background: rgba(255,255,255,.55); border-radius: 50%; }
+.banner-dot.selected { background: white; }
+.announcement { display: flex; width: 100%; align-items: center; height: 105.263rpx; margin-top: 18.092rpx; padding: 0 26.316rpx 0 31.25rpx; background: #fffefd; border: 2.138rpx solid #4d6c9c; border-radius: 13.158rpx; text-align: left; }
+.announcement-label { width: 67.434rpx; flex-shrink: 0; font-family: "Noto Serif SC", "STSong", "SimSun", serif; font-size: 32.895rpx; font-weight: 600; line-height: 36.184rpx; color: #0c4da4; white-space: pre-line; }
+.announcement-divider { width: 1.645rpx; height: 50.987rpx; margin: 0 27.961rpx; background: #7e98bb; flex-shrink: 0; }
+.announcement-copy { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 26.316rpx; white-space: nowrap; }
+.chevron { width: 15rpx; height: 15rpx; border-top: 2rpx solid #5679a5; border-right: 2rpx solid #5679a5; transform: rotate(45deg); margin-right: 8rpx; }
+.promotions { position: relative; height: auto; margin-top: 18.092rpx; padding: 9.868rpx 18.092rpx 13.158rpx; border-radius: 13.158rpx; overflow: hidden; background: linear-gradient(180deg, #4f72b7 0%, #1e4da8 5.9553%, #3662b3 11.9107%, #597ec1 19.8511%, #7a9ad0 27.7916%, #a3bde2 37.7171%, #d0e4f5 48.6352%, #aec6e7 59.5533%, #85a3d4 69.4789%, #5b80c2 79.4045%, #315eb0 89.33%, #83aafa 100%); }
+.top-cards { display: flex; gap: 9.868rpx; height: 184.211rpx; }
+.art-card { position: relative; display: block; overflow: visible; padding: 0; margin: 0; background: transparent; line-height: normal; }
+.card-art { width: 100%; height: 100%; border-radius: 9.868rpx; }
+.savings-card, .gift-card, .group-card, .frozen-card { flex: 1; min-width: 0; height: 100%; }
+.bestsellers-card { width: 100%; height: 184.211rpx; margin-top: 9.868rpx; }
+.benefits-card { width: 100%; height: 125rpx; margin-top: 8.224rpx; }
+.bottom-cards { display: flex; gap: 16.447rpx; height: 180.921rpx; margin-top: 13.158rpx; padding: 0 3.289rpx; }
+.promotion-body { position: relative; width: 100%; height: 100%; }
+.promotion-panel { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-radius: 9.868rpx; background: linear-gradient(180deg, #d1f5ff, #6bc9f7); }
+.promotion-panel::after { content: ""; position: absolute; left: 0; right: 0; top: 0; bottom: 0; border: 4.112rpx solid #fff; border-radius: 9.868rpx; pointer-events: none; }
+.savings-artwork, .gift-artwork { border-radius: 9.868rpx; background: #faebcb; }
+.savings-cover, .group-cover, .frozen-cover { display: block; width: 100%; height: 100%; border: 4.112rpx solid #fff; border-radius: 9.868rpx; box-sizing: border-box; }
+.gift-cover-frame { position: absolute; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; border: 4.112rpx solid #fff; border-radius: 9.868rpx; box-sizing: border-box; }
+.gift-cover { position: absolute; left: 0; top: -124rpx; width: 100%; height: auto; }
+.promotion-row { position: absolute; top: 44.408rpx; display: flex; align-items: center; gap: 18.092rpx; height: 118.421rpx; text-align: left; }
+.photo-left { left: 19.737rpx; }
+.photo-right { left: 23.026rpx; }
+.promotion-photo { flex-shrink: 0; }
+.left-photo { width: 106.908rpx; height: 115.132rpx; }
+.right-photo { width: 138.158rpx; height: 118.421rpx; }
+.promotion-copy, .strip-copy, .section-title-label { font-family: "Noto Serif SC", "STSong", "SimSun", serif; color: #10324f; font-weight: 400; }
+.promotion-copy { flex-shrink: 0; display: block; font-size: 25.382rpx; line-height: 26.316rpx; white-space: pre-line; }
+.left-copy { width: 174.342rpx; }
+.right-copy { width: 125rpx; }
+.section-title { position: absolute; top: -3.289rpx; left: 74.013rpx; width: 184.211rpx; height: 39.474rpx; }
+.section-title-shape { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.section-title-label { position: relative; display: block; width: 100%; padding: 0 8.224rpx; font-size: 26.316rpx; line-height: 39.474rpx; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.strip-panel { display: flex; align-items: center; gap: 36.184rpx; height: 108.553rpx; padding: 0 26.316rpx; }
+.strip-photo { width: 70.724rpx; height: 72.368rpx; flex-shrink: 0; }
+.strip-copy { width: 194.079rpx; flex-shrink: 0; font-size: 23.737rpx; line-height: 26.316rpx; text-align: center; }
+.bestseller-images { display: flex; width: 100%; height: 100%; gap: 4.112rpx; padding: 4.112rpx; background: #fff; border-radius: 9.868rpx; box-sizing: border-box; overflow: hidden; }
+.bestseller-image { display: block; flex: 1; min-width: 0; width: 0; height: 100%; }
+.bestsellers-card .section-title { top: 0; left: 245.066rpx; }
+.benefits-card .section-title { top: 85.526rpx; left: 245.066rpx; }
+.bottom-cards .promotion-row { top: 14.803rpx; }
+.bottom-cards .section-title { top: 148.026rpx; }
+.home-products { display: flex; flex-wrap: wrap; gap: 16.447rpx; margin-top: 18.092rpx; }
+.home-product-cell { flex: 0 0 48.611111%; width: 48.611111%; min-width: 0; padding: 0; box-sizing: border-box; }
+.home-product-card { display: block; width: 100%; margin: 0; padding: 0; background: #fff; border-radius: 13.158rpx; overflow: hidden; text-align: left; font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif; }
+.home-product-image { width: 100%; height: 347.039rpx; }
+.home-product-info { min-height: 156.25rpx; padding: 13.158rpx 9.868rpx 14.803rpx; display: flex; flex-direction: column; justify-content: space-between; gap: 10rpx; }
+.home-product-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; word-break: break-all; height: 68rpx; max-height: 68rpx; overflow: hidden; }
+.enterprise-tag { flex-shrink: 0; width: 57.566rpx; height: 29.605rpx; line-height: 29.605rpx; padding: 0; text-align: center; border-radius: 6.579rpx; color: #fff; background: #08bdec; font-size: 23.737rpx; }
+.home-product-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; height: 68rpx; max-height: 68rpx; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: normal; word-break: break-all; color: #292929; font-size: 26.316rpx; line-height: 34rpx; }
+.home-price-row { display: flex; align-items: center; justify-content: space-between; }
+.retail-row { height: 29.605rpx; }
+.retail-amount { color: #a4a4a4; font-family: "Roboto", Arial, sans-serif; font-size: 27.026rpx; line-height: 29.605rpx; text-decoration: line-through; }
+.price-tag { flex-shrink: 0; width: 74.013rpx; padding: 0; text-align: center; height: 27.961rpx; line-height: 27.961rpx; font-size: 23.737rpx; }
+.retail-tag { color: #b5b5b5; background: #f6f6f6; }
+.member-row { min-height: 37.829rpx; align-items: flex-start; gap: 8rpx; }
+.member-amount { display: flex; flex: 1; min-width: 0; flex-wrap: wrap; align-items: baseline; gap: 4.934rpx; color: #ff360c; font-family: "Roboto", Arial, "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif; }
+.member-amount .deduction { flex-basis: 100%; white-space: nowrap; line-height: 1.5; }
+.price-currency { font-size: 27rpx; font-weight: 600; }
+.member-price { font-size: 29.605rpx; line-height: 37.829rpx; font-weight: 600; }
+.deduction { color: #0098ff; font-size: 25rpx; font-weight: 600; }
+.member-tag { color: #ff714e; background: #fff0eb; }
+.no-more-data { display: block; text-align: center; margin-top: 18.092rpx; height: 115.132rpx; line-height: 115.132rpx; color: #888; font-size: 29.605rpx; }
+.home-products-status { display: block; padding: 50rpx 20rpx; text-align: center; color: #888; font-size: 28rpx; }
+.home-products-error { margin-top: 18rpx; padding: 30rpx 24rpx; background: #fff; border-radius: 13rpx; text-align: center; }
+.home-products-error-title { display: block; color: #303c4b; font-size: 30rpx; }
+.home-products-error-copy { display: block; margin-top: 12rpx; color: #7a858e; font-size: 28rpx; line-height: 1.7; }
+.home-products-retry { display: inline-block; margin-top: 22rpx; padding: 15rpx 36rpx; background: #0c4da4; border-radius: 8rpx; color: #fff; font-size: 26rpx; }

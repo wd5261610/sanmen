@@ -1,0 +1,18 @@
+<view class="design-page">
+  <view class="design-header" style="padding-top:{{statusBarHeight}}px"><view class="design-nav" style="height:{{navigationHeight}}px"><button class="design-back" bindtap="onBack" aria-label="返回">‹</button><text>{{title}}</text></view></view>
+  <view style="height:{{statusBarHeight + navigationHeight}}px"></view>
+  <view wx:if="{{error}}" class="design-error"><text>{{error}}</text><button bindtap="onRetry">重试</button></view>
+  <text wx:if="{{loading}}" class="design-loading">正在检查登录服务…</text>
+  <view class="login-hero"><text>Hello!</text><text>欢迎来到渔洲易选商城</text><image src="/assets/brand-yuzhou.png" mode="aspectFit"/></view>
+  <view class="login-form">
+    <view wx:if="{{invitation || inviteLoading || inviteError}}" class="login-invitation"><text wx:if="{{inviteLoading}}">正在确认邀请人…</text><block wx:if="{{invitation}}"><text>邀请人：{{invitation.name}}（编号尾号 {{invitation.memberNumberTail}}）</text><text wx:if="{{invitation.giftBlocked}}">{{invitation.giftBlockedMessage || '邀请人抵扣券已用完，暂时无法完成邀请注册。'}}</text><text wx:elif="{{invitation.giftReady}}">绑定成功后即得 {{invitation.giftAmountYuan}} 抵扣券（由{{invitation.fundedByLabel || '邀请人'}}出资）。</text><text wx:else>邀请人暂未发放赠券，绑定成功后推荐关系照常建立。</text><text>推荐关系一生只能建立一次，绑定后不可更换。</text></block><text wx:if="{{inviteError}}">{{inviteError}}</text><button bindtap="onDiscardInvitation" disabled="{{saving}}">{{invitation && invitation.giftBlocked ? '暂不邀请，直接登录' : '移除此邀请，直接登录'}}</button></view>
+    <view wx:if="{{mode === 'wechat'}}" class="login-wechat"><text>使用微信身份登录</text><text>首次登录自动建立独立会员，订单与地址归你所有。</text><text>无需填写微信密码，手机号可稍后自行补充。</text></view>
+    <view wx:elif="{{mode === 'local-demo'}}"><view class="design-row"><input value="{{name}}" data-field="name" bindinput="onField" placeholder="请输入手机号 / 用户名"/></view><view class="design-row"><input value="{{password}}" data-field="password" bindinput="onField" password="{{true}}" placeholder="请输入登录密码"/></view><button class="login-forgot" bindtap="onUnavailable">忘记密码</button></view>
+    <view class="login-agreement"><button role="checkbox" aria-label="同意登录说明与隐私提示" aria-checked="{{agreed}}" bindtap="onAgree">{{agreed ? '☑' : '□'}}</button><text>我已阅读并同意</text><button bindtap="onProtocol">《登录说明与隐私提示》</button><text>、</text><button bindtap="onTerms">《用户协议》</button><text>和</text><button bindtap="onPrivacy">《隐私政策》</button></view>
+    <view wx:if="{{noticeOpen}}" class="login-notice"><text class="login-notice-title">登录说明与隐私提示</text><text wx:for="{{noticeParagraphs}}" wx:key="*this">{{item}}</text></view>
+    <button class="design-primary design-blue" bindtap="onLogin" disabled="{{saving || loading || inviteLoading || !configured || !agreed || inviteInvalid || (invitation && invitation.giftBlocked) || (inviteCode && !invitation)}}">{{saving ? '正在登录…' : mode === 'wechat' ? '微信登录' : '进入本地演示'}}</button>
+    <button class="login-visitor" bindtap="onBack">暂不登录，返回首页浏览</button>
+    <button wx:if="{{mode === 'local-demo'}}" class="login-sms" bindtap="onUnavailable">短信验证码登录</button>
+    <view class="design-actions"><button bindtap="onHelp">帮助</button></view>
+  </view>
+</view>

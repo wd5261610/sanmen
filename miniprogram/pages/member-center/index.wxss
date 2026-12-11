@@ -1,0 +1,7 @@
+@import "../../styles/design.wxss";
+.preference-row{margin-top:24rpx;}.share-content{text-align:center;padding:70rpx 32rpx;}.share-content image{width:170rpx;height:170rpx;margin:0 auto 35rpx;}.share-code{display:block;font-size:54rpx;margin:20rpx;}.share-content>.design-muted{display:block;margin-top:24rpx;}.support-time{display:block;text-align:center;padding:25rpx;background:white;color:#999;font-size:28rpx;}
+@import "../../styles/share.wxss";
+
+@import "./customer.wxss";
+@import "./performance.wxss";
+@import "./metric.wxss";

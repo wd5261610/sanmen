@@ -1,0 +1,93 @@
+@import "../../custom-tab-bar/index.wxss";
+
+/* 易货专区：版式 1:1 复刻「好物优选」（pages/discover），仅两处语义差异 ——
+   价格行改为「市场价 / 券价」，搜索框文案改为「搜索易货商品」。 */
+.barter-page { padding-bottom: 0; background: #0c4da4; }
+.barter-header { position: sticky; top: 0; z-index: 15; padding: 0 23rpx 20rpx 25rpx; background: #0c4da4; }
+.barter-nav { display: flex; align-items: center; justify-content: center; }
+.barter-nav-title { font-size: 34rpx; font-weight: 600; color: #ffffff; letter-spacing: 2rpx; }
+
+.barter-content { position: relative; padding: 0 20rpx calc(152rpx + env(safe-area-inset-bottom)); background: #fff; border-radius: 24rpx 24rpx 0 0; }
+.barter-connection-note { display: block; padding: 18rpx 6rpx 0; color: #a9761f; font-size: 24rpx; line-height: 32rpx; }
+
+/* 易货板块搜索引擎：沿用原公告条的蓝框卡片，左侧保留「易货专区」竖排标签，
+   中间是输入框，右侧蓝色搜索按钮；输入即弹联想浮层。 */
+.barter-search-panel { position: relative; margin-top: 18rpx; padding: 0 18rpx; background: #fffefd; border: 2rpx solid #4d6c9c; border-radius: 14rpx; }
+.barter-search-bar { display: flex; align-items: center; height: 96rpx; }
+.barter-search-label { flex-shrink: 0; font-family: "STSong", "SimSun", serif; font-size: 30rpx; font-weight: bold; line-height: 33rpx; color: #0c4da4; white-space: pre-line; }
+.barter-search-divider { flex-shrink: 0; width: 1rpx; height: 52rpx; margin: 0 16rpx; background: #7e98bb; }
+.barter-search-field { flex: 1; min-width: 0; display: flex; align-items: center; height: 64rpx; padding: 0 16rpx; background: #f2f5fa; border-radius: 32rpx; }
+.barter-search-icon { position: relative; flex-shrink: 0; width: 24rpx; height: 24rpx; margin-right: 12rpx; border: 3rpx solid #7e8ea6; border-radius: 50%; }
+.barter-search-icon::after { content: ""; position: absolute; right: -7rpx; bottom: -3rpx; width: 9rpx; height: 3rpx; background: #7e8ea6; transform: rotate(45deg); }
+.barter-search-input { flex: 1; min-width: 0; height: 52rpx; padding: 0; font-size: 26rpx; color: #252525; }
+.barter-search-placeholder { color: #9aa6b6; }
+.barter-search-clear { flex-shrink: 0; width: 36rpx; height: 36rpx; margin-left: 8rpx; line-height: 32rpx; text-align: center; border-radius: 50%; background: #c3cdd8; color: #ffffff; font-size: 24rpx; }
+.barter-search-submit { flex-shrink: 0; height: 64rpx; margin-left: 12rpx; padding: 0 24rpx; line-height: 64rpx; border-radius: 32rpx; background: #0c4da4; color: #ffffff; font-size: 26rpx; }
+
+.barter-suggest { position: absolute; left: 0; right: 0; top: 100%; z-index: 30; margin-top: 6rpx; padding: 8rpx 0; background: #ffffff; border: 2rpx solid #4d6c9c; border-radius: 14rpx; box-shadow: 0 12rpx 30rpx rgba(12, 77, 164, 0.12); }
+.barter-suggest-row { display: flex; align-items: center; width: 100%; padding: 14rpx 20rpx; text-align: left; }
+.barter-suggest-image { flex-shrink: 0; width: 64rpx; height: 64rpx; border-radius: 8rpx; background: #f2f4f7; }
+.barter-suggest-copy { flex: 1; min-width: 0; margin: 0 16rpx; }
+.barter-suggest-name { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 25rpx; color: #252525; }
+.barter-suggest-meta { display: block; margin-top: 4rpx; font-size: 21rpx; color: #9aa6b6; }
+.barter-suggest-price { flex-shrink: 0; font-size: 23rpx; color: #ff360c; }
+.barter-suggest-empty { padding: 24rpx 20rpx; font-size: 24rpx; color: #9aa6b6; }
+.barter-suggest-all { display: block; width: 100%; padding: 16rpx 20rpx 8rpx; border-top: 1rpx solid #eef1f5; text-align: center; font-size: 24rpx; color: #0c4da4; }
+
+.barter-result-note { display: block; padding: 18rpx 6rpx 0; font-size: 23rpx; color: #68768a; }
+
+.barter-promo-panels { display: flex; gap: 18rpx; height: 350rpx; margin-top: 18rpx; }
+.barter-promo-panel { flex: 1; min-width: 0; height: 100%; border-radius: 12rpx; overflow: hidden; }
+/* 有真实商品时：左暖右冷两张卡，头部标签 + 商品图 + 名称 + 券价（价格单位是「券」不是 ¥） */
+.barter-promo-panel.promo-warm, .barter-promo-panel.promo-cool { box-sizing: border-box; padding: 14rpx 16rpx 12rpx; }
+.barter-promo-panel.promo-warm { background: #fdf1e8; }
+.barter-promo-panel.promo-cool { background: #f2efff; }
+.barter-promo-head { display: flex; align-items: center; justify-content: space-between; height: 44rpx; }
+.barter-promo-title { font-size: 27rpx; font-weight: 600; color: #2b2b2b; }
+.barter-promo-badge { height: 30rpx; padding: 0 12rpx; border-radius: 15rpx; font-size: 19rpx; line-height: 30rpx; color: #fff; }
+.barter-promo-badge.warm { background: #f5a623; }
+.barter-promo-badge.cool { background: #7b61ff; }
+.barter-promo-photo { display: block; width: 100%; height: 168rpx; margin-top: 10rpx; border-radius: 10rpx; background: #fff; }
+.barter-promo-name { display: block; margin-top: 8rpx; font-size: 23rpx; line-height: 32rpx; color: #4a4a4a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.barter-promo-price { display: flex; align-items: baseline; gap: 6rpx; margin-top: 2rpx; }
+.barter-promo-unit { font-size: 20rpx; color: #ff360c; }
+.barter-promo-amount { font-size: 31rpx; font-weight: 600; line-height: 34rpx; color: #ff360c; }
+.barter-promo-retail { font-size: 20rpx; color: #b0b0b0; text-decoration: line-through; }
+.barter-promo-art { width: 100%; height: 100%; }
+.barter-carnival { width: 298rpx; height: 56rpx; margin: 18rpx auto 11rpx; }
+.barter-theme-link { display: block; width: 100%; line-height: 0; }
+.barter-lobster-banner { width: 100%; height: 279rpx; }
+.barter-lobster-video { display: block; width: 100%; height: 279rpx; }
+
+.barter-category-bar { position: sticky; z-index: 10; margin: 20rpx -20rpx 0; padding: 0 18rpx; background: #fff; }
+.barter-category-scroll { display: block; width: 100%; height: 64rpx; overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
+.barter-category-scroll::-webkit-scrollbar { display: none; }
+.barter-category-list { display: inline-flex; height: 64rpx; align-items: stretch; }
+.barter-category { position: relative; flex-shrink: 0; height: 64rpx; padding: 0 20rpx; line-height: 64rpx; font-size: 28rpx; color: #8a8a8a; }
+.barter-category:first-child { padding-left: 10rpx; }
+.barter-category.active { font-weight: 600; color: #ff361e; font-size: 27rpx; }
+.barter-category.active::before { content: ""; position: absolute; bottom: 5rpx; left: 50%; width: 28rpx; height: 2rpx; background: #ff361e; transform: translateX(-50%); }
+
+.barter-products { display: flex; align-items: flex-start; gap: 9rpx; padding: 18rpx 6rpx 0; }
+.barter-product-column { flex: 1; min-width: 0; }
+.barter-product-card { display: block; width: 100%; margin-bottom: 18rpx; overflow: hidden; text-align: left; background: #fff; border-radius: 14rpx; font-family: Arial, "PingFang SC", "Microsoft YaHei", sans-serif; }
+.barter-product-image { width: 100%; background: #f2f4f7; }
+.barter-product-info { padding: 12rpx 8rpx 14rpx; }
+.barter-product-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; word-break: break-all; height: 68rpx; max-height: 68rpx; overflow: hidden; }
+.barter-product-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; height: 68rpx; max-height: 68rpx; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: normal; word-break: break-all; color: #757575; font-size: 25rpx; line-height: 34rpx; }
+.barter-product-subtitle { display: block; padding-left: 17rpx; height: 34rpx; max-height: 34rpx; overflow: hidden; line-height: 34rpx; font-size: 25rpx; color: #a0a0a0; white-space: nowrap; text-overflow: ellipsis; }
+.barter-price-group { margin-top: 12rpx; }
+.barter-price-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6rpx 4rpx; }
+.barter-retail-row { min-height: 28rpx; }
+.barter-retail-amount { color: #a4a4a4; font-size: 27rpx; line-height: 25rpx; text-decoration: line-through; }
+.barter-price-tag { flex-shrink: 0; margin-left: auto; padding: 0 8rpx; min-height: 28rpx; line-height: 28rpx; font-size: 23rpx; white-space: nowrap; }
+.barter-retail-tag { color: #b5b5b5; background: #f6f6f6; }
+.barter-voucher-row { min-height: 34rpx; margin-top: 10rpx; }
+.barter-voucher-amount { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4rpx; min-width: 0; max-width: 100%; color: #ff360c; }
+.barter-price-currency { font-size: 27rpx; font-weight: 600; }
+.barter-voucher-price { font-size: 26rpx; line-height: 34rpx; font-weight: 600; }
+.barter-voucher-tag { color: #ff714e; background: #fff0eb; }
+.barter-price-pending { display: block; padding-top: 14rpx; color: #999; font-size: 27rpx; }
+.barter-sold-out { display: block; margin-top: 10rpx; color: #c3cdd8; font-size: 22rpx; }
+.barter-empty-state { padding: 66rpx 20rpx; text-align: center; color: #999; font-size: 26rpx; }
+.barter-reset-category { margin: 24rpx auto 0; color: #0c4da4; font-size: 26rpx; }

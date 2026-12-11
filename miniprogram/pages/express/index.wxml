@@ -1,0 +1,23 @@
+<view class="design-page">
+  <view class="design-header" style="padding-top:{{statusBarHeight}}px"><view class="design-nav" style="height:{{navigationHeight}}px"><button class="design-back" bindtap="onBack" aria-label="返回">‹</button><text>{{title}}</text></view></view>
+  <view style="height:{{statusBarHeight + navigationHeight}}px"></view>
+
+  <view wx:if="{{error}}" class="design-error"><text>{{error}}</text><button bindtap="onRetry">重试</button></view>
+  <text wx:if="{{loading}}" class="design-loading">正在读取物流…</text>
+
+  <view wx:if="{{info.waybillId}}" class="design-card express-head">
+    <view class="express-carrier"><text class="express-carrier-name">{{info.carrier || info.deliveryName || '快递'}}</text><text class="design-muted">{{info.waybillId}}</text></view>
+    <button class="design-outline" bindtap="onCopy">复制运单号</button>
+  </view>
+
+  <view wx:if="{{nodes.length}}" class="design-card express-timeline">
+    <view wx:for="{{nodes}}" wx:key="index" class="express-node tone-{{item.tone}}">
+      <view class="express-rail"><view class="express-dot"></view><view class="express-line" wx:if="{{index < nodes.length - 1}}"></view></view>
+      <view class="express-body"><text class="express-text">{{item.text}}</text><view class="express-meta"><text>{{item.typeName}}</text><text>{{item.timeText}}</text></view></view>
+    </view>
+  </view>
+
+  <view wx:elif="{{!loading && !error && info.waybillId}}" class="design-card express-empty"><text>{{info.message || '快递员揽收后才会产生轨迹，稍后再进来看看。'}}</text><text class="design-muted">运单号：{{info.waybillId}}</text></view>
+
+  <view wx:if="{{info.carrier || info.deliveryName}}" class="express-tip">物流由{{info.carrier || info.deliveryName}}承运，签收后 7 天内可申请售后。</view>
+</view>

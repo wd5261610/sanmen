@@ -1,0 +1,87 @@
+<view class="design-page">
+  <view class="design-header" style="padding-top:{{statusBarHeight}}px">
+    <view class="design-nav" style="height:{{navigationHeight}}px">
+      <button class="design-back" bindtap="onBack" aria-label="返回">‹</button>
+      <text>{{title}}</text>
+    </view>
+  </view>
+  <view style="height:{{statusBarHeight + navigationHeight}}px"></view>
+
+  <!-- 合同暂未开放：不展示任何协议正文与签署表单 -->
+  <view wx:if="{{unavailable}}" class="design-card" style="margin:40rpx 30rpx;padding:48rpx 36rpx">
+    <text class="design-heading">合同签署暂未开放</text>
+    <text class="design-copy" style="margin-top:20rpx">正式合同文本正在配置中，开放后可在此在线阅读并完成签署。</text>
+    <text class="design-copy" style="margin-top:12rpx">如需了解签约流程，请联系客服 15057212818。</text>
+    <button class="design-primary" style="margin-top:44rpx" bindtap="onBack">返回</button>
+  </view>
+
+  <block wx:else>
+    <view wx:if="{{error}}" class="design-error"><text>{{error}}</text><button bindtap="onRetry">重试</button></view>
+    <text wx:if="{{loading}}" class="design-loading">正在读取…</text>
+
+    <view class="contract-intro">
+      <text class="design-heading">消费商承诺协议签署</text>
+      <text class="design-muted">请仔细阅读协议内容，核验身份信息后完成签名</text>
+    </view>
+
+    <view class="design-card contract-agreement">
+      <text class="agreement-title">消费商承诺协议</text>
+      <scroll-view scroll-y="{{true}}" class="agreement-scroll">
+        <view class="agreement-party">
+          <text>甲方（公司方）：{{company || '________________'}}</text>
+          <text>乙方（消费客户）：{{name || '________________'}}</text>
+          <text>身份证号：{{identity ? '已填写，提交时由后台核验' : '________________'}}</text>
+          <text>通讯地址：{{address || '________________'}}</text>
+          <text>联系电话：{{phone || '________________'}}</text>
+        </view>
+        <view wx:for="{{sections}}" wx:key="title">
+          <text class="design-heading">{{item.title}}</text>
+          <text class="design-copy">{{item.content}}</text>
+        </view>
+      </scroll-view>
+      <text class="agreement-hint">请滑动阅读完整协议内容 ↑</text>
+    </view>
+
+    <view class="design-card">
+      <text class="design-heading">身份信息核验</text>
+      <text class="design-muted">上传身份证照片，信息由后台核验</text>
+      <view class="design-images contract-images">
+        <button class="design-uploader" data-label="身份证人像面" bindtap="onUpload"><text class="plus">＋</text><text>身份证人像面</text></button>
+        <button class="design-uploader" data-label="身份证国徽面" bindtap="onUpload"><text class="plus">＋</text><text>身份证国徽面</text></button>
+      </view>
+      <view wx:for="{{attachments}}" wx:key="id" class="design-images"><image src="{{item.path}}" mode="aspectFit"/><text class="design-muted">{{item.label}}</text></view>
+      <view class="design-row"><text class="label">姓名</text><input value="{{name}}" data-field="name" bindinput="onField" placeholder="请输入姓名"/></view>
+      <view class="design-row"><text class="label">身份证号</text><input value="{{identity}}" data-field="identity" bindinput="onField" placeholder="请输入身份证号" maxlength="30"/></view>
+      <view class="design-row"><text class="label">通讯地址</text><input value="{{address}}" data-field="address" bindinput="onField" placeholder="请输入通讯地址" maxlength="300"/></view>
+      <view class="design-row"><text class="label">手机号</text><input value="{{phone}}" data-field="phone" bindinput="onField" placeholder="请输入手机号" maxlength="30"/></view>
+    </view>
+
+    <view class="design-card">
+      <button class="contract-consent" bindtap="onAgree"><text class="design-check">{{agreed ? '☑' : '□'}}</text><text>我已阅读并同意本协议所有条款，且确认以上身份信息真实有效</text></button>
+      <text class="design-heading" style="margin-top:26rpx">手写签名</text>
+      <button class="signature-open" bindtap="onSign"><image wx:if="{{signature}}" src="{{signaturePath}}" mode="aspectFit"/><text wx:else>点击添加手写签名</text></button>
+      <button bindtap="onClear" class="design-muted">清除签名</button>
+      <button class="design-primary" bindtap="onSubmit" disabled="{{saving || !agreed || !signature || !name || !identity || !phone}}">提交本地签署资料</button>
+      <text class="design-muted">当前为参考协议与本地资料登记，正式签署服务待配置。</text>
+    </view>
+
+    <view class="design-history">
+      <view wx:for="{{rows}}" wx:key="id" class="design-card">
+        <text>{{item.stateName}}　{{item.date}}</text>
+        <text wx:if="{{item.reply}}" class="reply">平台回复：{{item.reply}}</text>
+      </view>
+    </view>
+  </block>
+
+  <view wx:if="{{signing}}" class="design-mask">
+    <view class="signature-sheet">
+      <text class="design-heading">请在下方手写签名</text>
+      <canvas class="signature-canvas" canvas-id="signature" bindtouchstart="onStart" bindtouchmove="onMove" disable-scroll="{{true}}"></canvas>
+      <view class="design-actions">
+        <button bindtap="onCancelSign">取消</button>
+        <button bindtap="onClear">清空</button>
+        <button bindtap="onSaveSign">保存</button>
+      </view>
+    </view>
+  </view>
+</view>

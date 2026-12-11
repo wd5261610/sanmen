@@ -1,0 +1,28 @@
+<view class="group-page">
+  <view class="design-header group-header" style="padding-top:{{statusBarHeight}}px"><view class="group-nav" style="height:{{navigationHeight}}px"><button bindtap="onBack" aria-label="返回">‹</button><text>我要参团</text></view></view>
+  <view style="height:{{statusBarHeight + navigationHeight}}px"></view>
+  <view class="group-body">
+    <view wx:if="{{canOpenGroup}}" class="group-actions"><button bindtap="onOpenGroup">我要开团</button></view>
+    <view class="group-countdown"><text class="group-session-title">{{sessionTitle}}</text><view class="group-clock"><text>{{clock[0]}}</text><text class="clock-colon">:</text><text>{{clock[1]}}</text><text class="clock-colon">:</text><text>{{clock[2]}}</text></view><text class="group-clock-note">{{clockNote}}</text></view>
+    <view class="group-filter"><button class="group-category" bindtap="onCategory" aria-label="选择类目">{{category || '选择类目'}}<view class="group-chevron"></view></button><view class="group-prices"><button wx:for="{{tiers}}" wx:key="id" class="{{price === item.id ? 'active' : ''}}" data-id="{{item.id}}" bindtap="onPrice" aria-label="金额档位{{item.name}}">{{item.name}}</button></view></view>
+    <view wx:if="{{error}}" class="group-error"><text>{{error}}</text><button bindtap="onRetry">重新加载</button></view>
+    <view class="group-products"><button wx:for="{{groups}}" wx:key="id" class="group-product" data-id="{{item.id}}" bindtap="onGroup" aria-label="{{item.productName}}参团{{item.join_num}}{{item.unitLabel}}"><image class="group-photo" src="{{item.image}}" mode="aspectFill"/><view class="group-copy"><view class="group-title"><text>{{item.productName}}</text><text wx:if="{{item.manualTest}}" class="group-manual-test">十会员测试</text></view><view class="group-retail">零售价:<text>¥{{item.retailPrice}}</text></view><view class="group-member"><text class="group-price-label">会员价:</text><text class="group-price">¥{{item.price}}</text><text wx:if="{{item.deduction}}" class="group-deduction">(抵{{item.deduction}})</text></view><view class="group-tags"><text class="group-tag-product">{{item.category}}</text><text class="group-tag-size">{{item.need_num}}{{item.unitLabel}}成团</text><text class="group-tag-joined">{{item.participantCount}}人已参团</text></view></view></button></view>
+    <view wx:if="{{!loading && !error && !groups.length}}" class="group-empty"><image src="/assets/design-empty.png" mode="aspectFit"/><text>{{price ? '暂无该档位商品' : '暂无开放的拼团商品'}}</text></view>
+    <button wx:if="{{!error && groups.length}}" class="group-end" bindtap="onMore">{{loading ? '正在加载…' : groups.length < total ? '上拉显示更多' : '没有更多了'}}</button>
+    <text wx:if="{{loading && !groups.length}}" class="group-end">正在加载…</text>
+  </view>
+  <view wx:if="{{categoryOpen}}" class="group-mask" bindtap="onCloseCategory"><view class="group-category-menu" catchtap="onIgnore"><view class="group-menu-title"><text>选择类目</text><button bindtap="onCloseCategory" aria-label="关闭类目">×</button></view><button class="{{!category ? 'selected' : ''}}" data-id="" bindtap="onSelectCategory">全部类目<text wx:if="{{!category}}">✓</text></button><button wx:for="{{categories}}" wx:key="*this" class="{{category === item ? 'selected' : ''}}" data-id="{{item}}" bindtap="onSelectCategory">{{item}}<text wx:if="{{category === item}}">✓</text></button></view></view>
+  <view wx:if="{{paymentConfirm}}" class="group-mask group-payment-mask" bindtap="onCancelPayment" catchtouchmove="onIgnore">
+    <view class="group-payment-dialog" catchtap="onIgnore">
+      <text class="group-payment-title">确认支付并参团</text>
+      <view class="group-payment-lines">
+        <view class="group-payment-line"><text class="group-payment-bullet">•</text><text>履约方式：{{paymentConfirm.fulfillmentLabel}}</text></view>
+        <view class="group-payment-line"><text class="group-payment-bullet">•</text><text>订单金额：¥{{paymentConfirm.total}}</text></view>
+        <view class="group-payment-line"><text class="group-payment-bullet">•</text><text>抵扣券抵扣：{{paymentConfirm.electronic}} 券</text></view>
+        <view class="group-payment-line"><text class="group-payment-bullet">•</text><text>{{paymentConfirm.secondLabel}}：{{paymentConfirm.secondAmount}}{{paymentConfirm.secondUnit}}</text></view>
+        <view wx:if="{{paymentConfirm.tip}}" class="group-payment-line group-payment-tip"><text>{{paymentConfirm.tip}}</text></view>
+      </view>
+      <view class="group-payment-actions"><button bindtap="onCancelPayment">取消</button><button class="group-payment-confirm" bindtap="onConfirmPayment">确认支付</button></view>
+    </view>
+  </view>
+</view>

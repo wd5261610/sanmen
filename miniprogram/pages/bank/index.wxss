@@ -1,0 +1,2 @@
+@import "../../styles/design.wxss";
+.bank-card{margin:24rpx 26rpx;padding:40rpx;border-radius:14rpx;background:linear-gradient(120deg,#f38722,#ff5c35);color:white;}.bank-name{display:block;font-weight:bold;font-size:34rpx;}.bank-kind{display:block;font-size:25rpx;margin:10rpx 0 35rpx;}.bank-number{display:block;font-size:39rpx;letter-spacing:5rpx;}.bank-status{display:block;font-size:28rpx;margin-top:24rpx;}.bank-label{font-weight:bold;}

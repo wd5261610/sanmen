@@ -1,0 +1,150 @@
+<wxs src="../../utils/clip.wxs" module="titleClip" />
+<view class="barter-page">
+  <view class="barter-header">
+    <view style="height: {{statusBarHeight}}px;"></view>
+    <view class="barter-nav" style="height: {{navigationHeight}}px;">
+      <text class="barter-nav-title">易货交易</text>
+    </view>
+  </view>
+
+  <view class="barter-content">
+    <text wx:if="{{connectionError}}" class="barter-connection-note">{{connectionError}}</text>
+    <view class="barter-search-panel">
+      <view class="barter-search-bar">
+        <text class="barter-search-label">易货
+专区</text>
+        <view class="barter-search-divider"></view>
+        <view class="barter-search-field">
+          <view class="barter-search-icon"></view>
+          <input class="barter-search-input" placeholder="搜商品名称 / 分类" placeholder-class="barter-search-placeholder" value="{{keyword}}" bindinput="onKeywordInput" bindfocus="onSearchFocus" bindconfirm="onSearch" confirm-type="search" maxlength="80" aria-label="搜索易货交易商品" />
+          <view wx:if="{{keyword}}" class="barter-search-clear" catchtap="onClearKeyword">×</view>
+        </view>
+        <button class="barter-search-submit" bindtap="onSearch">搜索</button>
+      </view>
+      <view wx:if="{{showSuggest}}" class="barter-suggest">
+        <button wx:for="{{suggestions}}" wx:key="id" class="barter-suggest-row" data-id="{{item.id}}" bindtap="onSuggestion" aria-label="{{item.name}}">
+          <image class="barter-suggest-image" src="{{item.image}}" mode="aspectFill" />
+          <view class="barter-suggest-copy">
+            <text class="barter-suggest-name">{{item.name}}</text>
+            <text class="barter-suggest-meta">{{item.category || '易货商品'}}</text>
+          </view>
+          <text class="barter-suggest-price">券 {{item.priceText}}</text>
+        </button>
+        <view wx:if="{{!suggestions.length}}" class="barter-suggest-empty">没有找到「{{keyword}}」相关易货商品</view>
+        <button class="barter-suggest-all" bindtap="onSearch">搜索「{{keyword}}」的全部结果</button>
+      </view>
+    </view>
+
+    <view class="barter-promo-panels">
+      <!-- 后台「易货专区装修」配的左右两个易货商品位；没配就自动取近 30 天成交件数前二。
+           一个都没取到（易货还没有成交）时退回原来的两张贴图，页面不留空。 -->
+      <block wx:if="{{promoLeft || promoRight}}">
+        <button wx:if="{{promoLeft}}" class="barter-promo-panel promo-warm" data-id="{{promoLeft.id}}" bindtap="onPromo" aria-label="{{promoLeft.name}}">
+          <view class="barter-promo-head">
+            <text class="barter-promo-title">易货优选</text>
+            <text class="barter-promo-badge warm">每日推荐</text>
+          </view>
+          <image class="barter-promo-photo" src="{{promoLeft.image}}" mode="aspectFill" lazy-load="{{true}}" />
+          <text class="barter-promo-name">{{titleClip.cut(promoLeft.name, 14)}}</text>
+          <view class="barter-promo-price">
+            <text class="barter-promo-unit">券</text>
+            <text class="barter-promo-amount">{{promoLeft.couponPrice}}</text>
+            <text wx:if="{{promoLeft.retailPrice}}" class="barter-promo-retail">¥{{promoLeft.retailPrice}}</text>
+          </view>
+        </button>
+        <button wx:if="{{promoRight}}" class="barter-promo-panel promo-cool" data-id="{{promoRight.id}}" bindtap="onPromo" aria-label="{{promoRight.name}}">
+          <view class="barter-promo-head">
+            <text class="barter-promo-title">热门兑换</text>
+            <text class="barter-promo-badge cool">人气爆款</text>
+          </view>
+          <image class="barter-promo-photo" src="{{promoRight.image}}" mode="aspectFill" lazy-load="{{true}}" />
+          <text class="barter-promo-name">{{titleClip.cut(promoRight.name, 14)}}</text>
+          <view class="barter-promo-price">
+            <text class="barter-promo-unit">券</text>
+            <text class="barter-promo-amount">{{promoRight.couponPrice}}</text>
+            <text wx:if="{{promoRight.retailPrice}}" class="barter-promo-retail">¥{{promoRight.retailPrice}}</text>
+          </view>
+        </button>
+      </block>
+      <block wx:else>
+        <button class="barter-promo-panel" bindtap="onFeatured" aria-label="易货优选，每日推荐">
+          <image class="barter-promo-art" src="/assets/discover-featured.png" mode="scaleToFill" />
+        </button>
+        <button class="barter-promo-panel" bindtap="onOrders" aria-label="我的易货订单">
+          <image class="barter-promo-art" src="/assets/discover-popular.png" mode="scaleToFill" />
+        </button>
+      </block>
+    </view>
+
+    <image class="barter-carnival" src="/assets/discover-carnival.png" mode="aspectFit" aria-label="主题嘉年华" />
+    <view class="barter-theme-banners">
+      <!-- 主题横幅：后台配了视频就播视频（自动静音循环、不显示原生控制条），否则仍然是图片 -->
+      <view wx:if="{{banner.type === 'video'}}" class="banner-stage">
+        <video id="bannerVideo" class="banner-video barter-lobster-video" src="{{banner.src}}" poster="{{banner.poster}}" autoplay="{{true}}" muted="{{bannerMuted}}" loop="{{true}}" controls="{{false}}" show-center-play-btn="{{false}}" show-fullscreen-btn="{{false}}" show-play-btn="{{false}}" enable-progress-gesture="{{false}}" object-fit="cover" bindplay="onBannerPlay" bindpause="onBannerPause" />
+        <!-- 透明点击层：video 是原生组件，部分机型收不到直接绑在 video 上的 tap -->
+        <view class="banner-hit" bindtap="onBannerToggle"></view>
+        <view wx:if="{{bannerControls}}" class="banner-controls">
+          <view class="banner-btn" catchtap="onBannerPlayToggle" aria-label="{{bannerPlaying ? '暂停' : '播放'}}">
+            <view wx:if="{{bannerPlaying}}" class="banner-ico-pause"><view class="bar"></view><view class="bar"></view></view>
+            <view wx:else class="banner-ico-play"></view>
+          </view>
+          <view class="banner-btn" catchtap="onBannerMuteToggle" aria-label="{{bannerMuted ? '开启声音' : '静音'}}">
+            <view class="banner-ico-speaker"></view>
+            <view wx:if="{{!bannerMuted}}" class="banner-ico-wave"></view>
+            <view wx:else class="banner-ico-slash"></view>
+          </view>
+        </view>
+      </view>
+      <button wx:else class="barter-theme-link" bindtap="onFeatured" aria-label="易货专区，券结算">
+        <image class="barter-lobster-banner" src="{{banner.src || lobsterBanner}}" mode="scaleToFill" />
+      </button>
+    </view>
+
+    <view class="barter-category-bar" style="top: {{headerHeight}}px;">
+      <scroll-view class="barter-category-scroll" scroll-x="{{true}}" show-scrollbar="{{false}}">
+        <view class="barter-category-list">
+          <button wx:for="{{categories}}" wx:key="*this" class="barter-category {{selectedCategory === item ? 'active' : ''}}" data-category="{{item}}" bindtap="onCategory" aria-label="分类：{{item}}">{{item}}</button>
+        </view>
+      </scroll-view>
+    </view>
+
+    <text wx:if="{{keyword && resultCount}}" class="barter-result-note">「{{keyword}}」共找到 {{resultCount}} 件易货商品</text>
+
+    <view class="barter-products">
+      <view wx:for="{{columns}}" wx:for-item="column" wx:key="index" class="barter-product-column">
+        <button wx:for="{{column}}" wx:for-item="product" wx:key="id" class="barter-product-card" data-id="{{product.id}}" bindtap="onDetail" aria-label="{{product.name}}">
+          <image class="barter-product-image" src="{{product.image}}" style="height: {{product.imageHeight}}rpx;" mode="scaleToFill" lazy-load="{{true}}" />
+          <view class="barter-product-info">
+            <view class="barter-product-title">
+              <text class="barter-product-name">{{titleClip.cut(product.name, 22)}}</text>
+            </view>
+            <text wx:if="{{product.category}}" class="barter-product-subtitle">{{product.category}}</text>
+            <view wx:if="{{product.priceText}}" class="barter-price-group">
+              <view wx:if="{{product.retailText}}" class="barter-price-row barter-retail-row">
+                <text class="barter-retail-amount">¥ {{product.retailText}}</text>
+                <text class="barter-price-tag barter-retail-tag">市场价</text>
+              </view>
+              <view class="barter-price-row barter-voucher-row">
+                <view class="barter-voucher-amount">
+                  <text class="barter-price-currency">券</text>
+                  <text class="barter-voucher-price">{{product.priceText}}</text>
+                </view>
+                <text class="barter-price-tag barter-voucher-tag">券价</text>
+              </view>
+            </view>
+            <text wx:else class="barter-price-pending">暂未定价</text>
+            <text wx:if="{{product.stock <= 0}}" class="barter-sold-out">已售罄</text>
+          </view>
+        </button>
+      </view>
+    </view>
+    <view wx:if="{{loaded && !columns[0].length}}" class="barter-empty-state" style="min-height: calc(100vh - {{headerHeight}}px - 182rpx);">
+      <text>{{keyword ? '没有找到「' + keyword + '」相关易货商品，换个词试试' : (selectedCategory === '推荐' ? '易货专区暂时还没有上架商品' : '该分类暂无易货商品')}}</text>
+      <button wx:if="{{keyword || selectedCategory !== '推荐'}}" class="barter-reset-category" bindtap="onResetCategory">{{keyword ? '清空搜索' : '查看推荐好物'}}</button>
+    </view>
+    <view wx:if="{{!loaded}}" class="barter-empty-state" style="min-height: calc(100vh - {{headerHeight}}px - 182rpx);">
+      <text>正在加载易货商品…</text>
+    </view>
+  </view>
+
+</view>

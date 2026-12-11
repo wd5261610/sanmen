@@ -1,0 +1,9 @@
+{
+  "navigationBarTitleText": "易货交易",
+  "navigationStyle": "custom",
+  "navigationBarBackgroundColor": "#0c4da4",
+  "navigationBarTextStyle": "white",
+  "backgroundColor": "#0c4da4",
+  "enablePullDownRefresh": true,
+  "usingComponents": {}
+}

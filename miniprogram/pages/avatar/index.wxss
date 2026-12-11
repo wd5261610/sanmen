@@ -1,0 +1,2 @@
+@import "../../styles/design.wxss";
+.avatar-frame{margin:60rpx 0;background:#fff;}.avatar-frame image{width:100%;height:650rpx;}

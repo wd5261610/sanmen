@@ -1,0 +1,30 @@
+<wxs src="../../utils/clip.wxs" module="titleClip" />
+<view class="savings-page">
+  <view class="design-header savings-header" style="padding-top:{{statusBarHeight}}px"><view class="savings-nav" style="height:{{navigationHeight}}px"><button bindtap="onBack" aria-label="返回">‹</button><text>{{title}}</text></view></view>
+  <view style="height:{{statusBarHeight + navigationHeight}}px"></view>
+  <view class="savings-body">
+    <scroll-view wx:if="{{!special && regions.length}}" class="savings-regions" scroll-x enable-flex show-scrollbar="{{false}}" enhanced="{{true}}">
+      <view class="savings-region-chip {{region === '' ? 'active' : ''}}" data-id="" bindtap="onRegion" hover-class="chip-hover" aria-role="button" aria-label="全部地区">全部</view>
+      <view wx:for="{{regions}}" wx:key="id" class="savings-region-chip {{region === item.id ? 'active' : ''}}" data-id="{{item.id}}" bindtap="onRegion" hover-class="chip-hover" aria-role="button" aria-label="{{item.name}}">{{item.name}}</view>
+    </scroll-view>
+    <view class="savings-search"><text>⌕</text><input value="{{keyword}}" placeholder="搜索商品名称" bindinput="onKeywordInput" bindconfirm="onSearch" aria-label="搜索商品名称"/></view>
+    <view class="savings-sort"><button class="{{sort === 'default' ? 'active' : ''}}" data-id="default" bindtap="onSort">综合</button><button class="{{sort === 'sales' ? 'active' : ''}}" data-id="sales" bindtap="onSort">销量</button><button class="{{sort === 'new' ? 'active' : ''}}" data-id="new" bindtap="onSort">新上架</button><button class="{{sort === 'price' ? 'active' : ''}}" data-id="price" bindtap="onSort">价格 <text class="sort-arrow">{{priceDescending ? '▾' : '▴'}}</text></button><button bindtap="onFilter">筛选 ☷</button></view>
+    <view wx:if="{{error}}" class="savings-error"><text>{{error}}</text><button bindtap="onRetry">重新加载</button></view>
+    <text wx:if="{{loading}}" class="savings-end">正在加载商品…</text>
+    <view class="savings-products">
+      <button wx:for="{{products}}" wx:key="id" class="savings-product" data-id="{{item.id}}" bindtap="onProduct" aria-label="{{item.name}}">
+        <image class="savings-photo" src="{{item.image}}" mode="aspectFill" lazy-load="{{true}}"/>
+        <view class="savings-copy">
+          <view class="savings-title"><text>{{titleClip.cut(item.name)}}</text></view>
+          <view class="savings-prices">
+            <view class="savings-retail">零售价<text class="savings-retail-value">¥{{item.retailPrice}}</text></view>
+            <view class="savings-member"><text class="savings-price-label">{{item.pickupDisabled ? '配送价' : '自提价'}}</text><text class="savings-price">¥{{item.pickupPrice}}</text></view>
+            <text wx:if="{{item.deduction}}" class="savings-deduction">(抵{{item.deduction}})</text>
+          </view>
+        </view>
+      </button>
+    </view>
+    <button wx:if="{{hasMore && !error}}" class="savings-end" bindtap="onLoadMore" disabled="{{loading}}">{{loading ? '正在加载…' : '加载更多商品'}}</button>
+    <text wx:if="{{!loading && !error && !hasMore}}" class="savings-end">{{products.length ? '没有更多商品了' : (special ? '暂无相关套餐' : (region ? '该地区暂无商品，换个地区看看' : '暂无相关商品'))}}</text>
+  </view>
+</view>

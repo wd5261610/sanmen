@@ -1,0 +1,89 @@
+<view class="design-page {{view === 'friends' ? 'customer-page' : view === 'performance' ? 'performance-page' : ''}}"><view class="design-header {{view === 'friends' || view === 'performance' ? 'customer-header' : ''}}" style="padding-top:{{statusBarHeight}}px"><view class="design-nav" style="height:{{navigationHeight}}px"><button class="design-back" bindtap="onBack" aria-label="返回">‹</button><text>{{title}}</text></view></view><view style="height:{{statusBarHeight + navigationHeight}}px"></view><view wx:if="{{error}}" class="design-error"><text>{{error}}</text><button bindtap="onRetry">重试</button></view><text wx:if="{{loading}}" class="design-loading">正在读取…</text><block wx:if="{{view === 'settings'}}"><view wx:if="{{center}}" class="design-profile"><image class="design-avatar" src="{{avatarPath}}" mode="aspectFill"/><view class="design-profile-copy"><text class="design-heading">{{center.profile.name}}</text><view class="customer-profile-id"><text class="design-muted">账号：{{center.profile.memberId}}</text><text wx:if="{{center.profile.merchantBadge}}" class="customer-merchant-badge">{{center.profile.merchantBadge}}</text></view><text class="design-muted" style="display:block">{{center.profile.level}}</text></view></view><view wx:if="{{center.gate.needInvite}}" style="margin:20rpx 30rpx 0;padding:24rpx;border-radius:16rpx;background:#fff7e6;color:#8a5a00;font-size:26rpx;line-height:1.6">会员身份待完善：完成会员登记后即可下单购买。平台所有消费券、积分与抵扣券均由总账号「渔洲易选」发出。</view><button wx:for="{{settingsRows}}" wx:key="name" class="design-row" data-url="{{item.url}}" bindtap="onLink"><text class="grow">{{item.name}}</text><text class="arrow">›</text></button><button class="design-row" bindtap="onCache"><text class="grow">清除缓存</text><text class="arrow">›</text></button><button class="design-primary design-blue" bindtap="onLogout">退出登录</button></block>
+<block wx:if="{{view === 'profile' && center}}"><view class="customer-nickname-help">设置你的商城昵称，方便好友识别；可以与微信昵称保持一致。</view><button class="design-row" data-url="/pages/avatar/index" bindtap="onLink"><text class="grow">头像</text><image class="design-avatar" src="{{avatarPath}}" mode="aspectFill" style="width:90rpx;height:90rpx"/><text class="arrow">›</text></button><view class="design-row"><text class="label">昵称</text><input placeholder="填写你的商城昵称" value="{{name}}" data-field="name" bindinput="onField" maxlength="60" aria-label="会员姓名"/></view><view class="design-row"><text class="label">个性签名</text><input value="{{bio}}" data-field="bio" bindinput="onField" maxlength="300" placeholder="请输入个性签名"/></view><button class="design-row" bindtap="onGender"><text class="grow">性别</text><text>{{gender}} ›</text></button><picker mode="date" value="{{birthday}}" bindchange="onBirthday"><view class="design-row"><text class="grow">日期选择</text><text>{{birthday || '选择日期'}} ›</text></view></picker><view class="design-row"><text class="label">联系电话</text><input value="{{phone}}" data-field="phone" bindinput="onField" maxlength="30" aria-label="会员联系电话"/></view><button class="design-primary design-blue" disabled="{{saving}}" bindtap="onSave">保存</button></block>
+<block wx:if="{{view === 'security'}}"><view wx:if="{{!phoneEditing}}"><button class="design-row" bindtap="onPhoneEdit"><text class="grow">修改手机</text><text class="design-muted">{{phone || '未填写'}}</text><text class="arrow">›</text></button></view><view wx:else><view class="design-row"><text class="grow">当前手机号</text><text class="design-muted">{{phoneMasked || '未填写'}}</text></view><button class="design-primary design-blue" style="width:auto;margin:26rpx 26rpx 0" open-type="getPhoneNumber" bindgetphonenumber="onWechatPhone" disabled="{{saving}}">{{saving ? '处理中…' : '使用微信绑定的手机号'}}</button><text class="design-muted" style="display:block;padding:14rpx 30rpx 26rpx;line-height:1.6">一步换成你微信当前绑定的号码，无需验证码。</text><view class="design-row"><text class="label">新手机号</text><input type="number" value="{{phoneDraft}}" bindinput="onPhoneInput" maxlength="11" placeholder="换成其他号码时填写" aria-label="新手机号"/></view><view class="design-row"><text class="label">验证码</text><input type="number" value="{{phoneCode}}" bindinput="onPhoneCodeInput" maxlength="6" placeholder="6 位验证码" aria-label="短信验证码"/><button class="design-check" bindtap="onSendCode" disabled="{{phoneSending}}">{{phoneSending ? '发送中…' : '获取验证码'}}</button></view><text wx:if="{{phoneError}}" class="design-muted" style="display:block;padding:0 30rpx 12rpx;color:#c0392b">{{phoneError}}</text><view style="display:flex;gap:20rpx;padding:0 26rpx 20rpx"><button class="design-primary design-blue" style="width:auto;margin:0;flex:1" bindtap="onPhoneSave" disabled="{{saving||phoneSending}}">{{saving ? '保存中…' : '保存新号码'}}</button><button style="width:auto;margin:0;flex:1;padding:20rpx;border-radius:12rpx;background:#f2f4f5;color:#333;font-size:33rpx;text-align:center" bindtap="onPhoneCancel">取消</button></view><text class="design-muted" style="display:block;padding:0 30rpx 30rpx;line-height:1.6">手机号用于订单联系与客服回访，修改后立即生效；已保存的收货地址不会自动变更，如需同步请到「收货地址」单独修改。</text></view><button wx:for="{{['登录密码','支付密码','注销账号']}}" wx:key="*this" class="design-row" data-label="{{item}}" bindtap="onUnavailable"><text class="grow">{{item}}</text><text class="arrow">›</text></button></block>
+<block wx:if="{{view === 'notifications' || view === 'general'}}"><view wx:for="{{view === 'notifications' ? [{id:'banner',name:'横幅消息通知'},{id:'sound',name:'系统声音'},{id:'vibration',name:'系统震动'}] : [{id:'screenshot',name:'截屏提示'},{id:'rotation',name:'屏幕旋转'},{id:'location',name:'位置开关'}]}}" wx:key="id" class="design-row preference-row"><text class="grow">{{item.name}}</text><switch checked="{{preferences[item.id]}}" data-id="{{item.id}}" bindchange="onPreference" color="#20bf55" disabled="{{saving}}"/></view><text class="design-muted" style="display:block;padding:26rpx">设置保存到当前会员。系统权限由微信与手机设置控制。</text></block>
+<block wx:if="{{view === 'about'}}"><view class="design-empty"><image src="/assets/brand-yuzhou.png" mode="aspectFit"/><text class="design-heading">{{shop ? shop.shopname : '渔洲易选商城'}}</text><text>{{version}}</text></view><button class="design-row" wx:if="{{shop && shop.servicePhone}}" bindtap="onSupport"><text class="grow">客服电话</text><text>{{shop.servicePhone}}</text></button><view class="design-row" wx:if="{{shop && shop.address}}"><text class="grow">经营地址</text><text class="design-muted">{{shop.address}}</text></view><button class="design-row" data-url="/pages/requests/index?type=feedback" bindtap="onLink"><text class="grow">意见反馈</text><text>›</text></button><button class="design-row" data-type="terms" bindtap="onProtocol">用户协议 ›</button><button class="design-row" data-type="privacy" bindtap="onProtocol">隐私政策 ›</button></block>
+<block wx:if="{{view === 'friends' && center}}">
+  <view class="customer-hero"><view class="customer-profile">
+    <image class="design-avatar" src="{{avatarPath}}" mode="aspectFill"/>
+    <view class="customer-profile-copy"><text class="customer-name">{{center.profile.name}}</text><view class="customer-profile-id"><text class="customer-profile-number">会员ID：{{center.profile.memberId}}</text><text wx:if="{{center.profile.merchantBadge}}" class="customer-merchant-badge">{{center.profile.merchantBadge}}</text></view><text class="customer-level">{{center.profile.level}}</text></view>
+    <view class="customer-profile-actions"><button class="customer-service" data-url="/pages/member-center/index?view=support" bindtap="onLink">客服</button><button class="customer-nickname" data-url="/pages/member-center/index?view=profile" bindtap="onLink">设置昵称</button></view>
+  </view></view>
+  <view class="customer-inviter">
+    <image class="customer-city" src="/assets/customer-city.png" mode="aspectFill"/>
+    <view class="customer-recommender"><text class="customer-level">推荐官</text>
+      <view class="customer-recommender-avatar"><view class="customer-person-head"></view><view class="customer-person-body"></view></view>
+      <text class="customer-recommender-id">{{inviterLabel}}</text><text wx:if="{{inviterMemberId}}" class="customer-recommender-number">会员ID：{{inviterMemberId}}</text>
+    </view><view class="customer-inviter-blank"></view>
+  </view>
+  <view class="customer-statistics-panel">
+    <scroll-view class="customer-statistics" scroll-x="{{true}}" show-scrollbar="{{false}}" bindscroll="onStatsScroll">
+      <view class="customer-statistics-row"><block wx:for="{{customerMetrics}}" wx:key="id"><button class="customer-stat customer-stat-action" data-id="{{item.id}}" bindtap="onMetric" aria-label="查看{{item.label}}明细">
+        <view class="customer-stat-label"><view class="customer-metric-icon {{item.people ? 'people' : ''}}"></view><text>{{item.label}}</text><text class="customer-stat-unit">({{item.unit}})</text></view><text class="customer-stat-value">{{item.value}}</text><text class="customer-stat-hint">明细 ›</text>
+      </button></block></view>
+    </scroll-view>
+    <view class="customer-scroll-track"><view class="customer-scroll-thumb" style="left:{{statisticsProgress * 140}}rpx"></view></view>
+    <view class="customer-stat-note"><text>⚠</text><view class="customer-stat-note-copy"><text>注：1.有效好友为本人直接推荐的会员，有效客户为推荐关系链上的全部会员。</text><text>　　2.消费额＝本人各板块实际消费，含现金、抵扣券、消费券；已退款订单不计。</text><text>　　3.总业绩＝本人及全部有效客户现金实付扣已退现金本金；券抵扣与易货不计。</text><text>　　4.消费额含易货专区，其金额只落在抵扣券列；总业绩范围：自营专区、套餐、好物优选、拼团、门店。</text><text>　　5.本统计仅作展示，不参与任何计酬、返利或权益发放。</text></view></view>
+  </view>
+  <view class="customer-search"><view class="customer-search-icon"></view><input placeholder="根据用户名搜索会员信息" aria-label="搜索会员用户名" value="{{keyword}}" bindinput="onSearch" bindconfirm="onSearchConfirm" confirm-type="search"/><button bindtap="onSearchConfirm">搜索</button></view>
+  <view class="customer-tabs"><button class="{{friendTab === 'friends' ? 'active' : ''}}" data-id="friends" bindtap="onFriendTab">好友({{center.friends.length}}人)</button><button class="{{friendTab === 'customers' ? 'active' : ''}}" data-id="customers" bindtap="onFriendTab">客户({{customerCount}}人)</button></view>
+  <view class="customer-list" style="min-height:calc({{viewportHeight - statusBarHeight - navigationHeight}}px - 1140rpx)"><view wx:for="{{friendRows}}" wx:key="id" class="design-card"><text class="design-heading">{{item.name}}</text><text class="design-muted">{{item.level}} {{item.memberId || ''}}</text><text wx:if="{{item.relationDepth}}" class="design-muted" style="display:block;margin-top:4rpx">{{item.relationDepth === 1 ? '本人直接推荐' : '好友推荐的会员'}}{{item.source === 'synthetic' ? ' · 结构样本' : ''}}</text></view><view wx:if="{{!friendRows.length}}" class="customer-empty"><image src="/assets/design-empty.png" mode="aspectFit"/></view></view>
+</block>
+
+<block wx:if="{{view === 'performance' && center && !error}}">
+  <view class="performance-body">
+    <view class="performance-summary">
+      <view class="performance-summary-heading"><text>累计总业绩</text><text class="performance-unit">元</text></view>
+      <text class="performance-amount {{performanceWide ? 'performance-amount-small' : ''}}">{{performanceTotal}}</text>
+      <text class="performance-summary-note">本人＋全部有效客户 · 已扣现金退款本金</text>
+      <view class="performance-split"><view><text>本人</text><text class="performance-split-value">{{performanceSelf}}</text></view><view><text>有效客户</text><text class="performance-split-value">{{performanceCustomers}}</text></view></view>
+    </view>
+    <view class="performance-report">
+      <view class="performance-report-heading"><text>五板块统计表</text><text class="performance-table-unit">单位：元</text></view>
+      <view class="performance-modes"><button wx:for="{{performanceModes}}" wx:key="id" class="{{performanceMode === item.id ? 'active' : ''}}" data-id="{{item.id}}" bindtap="onPerformanceMode">{{item.label}}</button></view>
+      <text class="performance-mode-note">{{performanceModeLabel}}{{performanceMode === 'net' ? '＝现金实付－已退本金' : ''}}</text>
+      <scroll-view wx:if="{{performanceAvailable}}" scroll-x="{{true}}" class="performance-table-scroll">
+        <view class="performance-table {{performanceWide ? 'performance-table-wide' : ''}}">
+          <view class="performance-table-head"><text class="performance-area-cell">板块</text><text>本人</text><text>有效客户</text><text>合计</text></view>
+          <view wx:for="{{performanceRows}}" wx:key="id" class="performance-table-row"><text class="performance-area-cell">{{item.label}}</text><text>{{item.self}}</text><text>{{item.customers}}</text><text class="performance-row-total">{{item.total}}</text></view>
+          <view class="performance-table-foot"><text class="performance-area-cell">总计</text><text>{{performanceTotals.self}}</text><text>{{performanceTotals.customers}}</text><text class="performance-row-total">{{performanceTotals.total}}</text></view>
+        </view>
+      </scroll-view>
+      <view wx:else class="performance-unavailable"><text>分板块统计暂未加载，请重新读取。</text><button bindtap="onRetry">重新读取</button></view>
+      <text wx:if="{{performanceWide}}" class="performance-scroll-note">左右滑动可查看完整金额</text>
+    </view>
+    <view class="performance-rules"><text class="performance-rules-heading">统计口径</text><text>包含本人、直属好友及所有间接推荐客户。</text><text>仅计现金部分；抵扣券、奖励、好物优选和易货交易不计入。</text><text>退款完成扣现金本金，拼团未中奖返本后该单净业绩为0。</text><text wx:if="{{!performanceOfflineAvailable}}">业绩按已确认的消费凭证统计。</text><text wx:if="{{performanceLocalOrders}}">包含{{performanceLocalOrders}}笔本地现金记账，尚非渠道实收记录。</text><text wx:if="{{performanceExcludedOrders}}">{{performanceExcludedOrders}}笔历史订单缺少分类或支付明细，暂未计入。</text></view>
+  </view>
+</block>
+
+<block wx:if="{{view === 'metric' && center && !error}}">
+  <view class="metric-body">
+    <view class="metric-heading"><text class="metric-title">{{metricTitle}}</text><text class="metric-subtitle">{{metricSubtitle}}</text></view>
+    <view wx:if="{{metricType === 'spending'}}" class="metric-card">
+      <view wx:if="{{!spendingAvailable}}" class="metric-empty"><text>消费额明细暂未加载，请重新读取。</text><button bindtap="onRetry">重新读取</button></view>
+      <block wx:else>
+        <view class="metric-table">
+          <view class="metric-table-head"><text class="metric-area-cell">板块</text><text>现金</text><text>抵扣券</text><text>消费券</text></view>
+          <view wx:for="{{spendingRows}}" wx:key="id" class="metric-table-row"><text class="metric-area-cell">{{item.label}}</text><text>{{item.cash}}</text><text>{{item.electronic}}</text><text>{{item.consumption}}</text></view>
+          <view class="metric-table-foot"><text class="metric-area-cell">合计</text><text>{{spendingTotals.cash}}</text><text>{{spendingTotals.electronic}}</text><text>{{spendingTotals.consumption}}</text></view>
+        </view>
+        <view class="metric-total-line"><text>消费合计</text><text class="metric-total-value">¥{{spendingTotals.total}}</text></view>
+        <text class="metric-table-note">单位：元。仅统计本人已付款且未退款的订单；券金额为实际抵扣额。</text>
+      </block>
+    </view>
+    <view wx:else class="metric-card">
+      <view wx:for="{{metricRows}}" wx:key="id" class="metric-member">
+        <view class="metric-member-main"><text class="metric-member-name">{{item.name}}</text><text class="metric-member-id">会员ID：{{item.memberId || '未分配'}}</text></view>
+        <view class="metric-member-side"><text class="metric-member-relation">{{item.relation}}</text><text class="metric-member-date">{{item.joinedAt || ''}}</text></view>
+      </view>
+      <view wx:if="{{!metricRows.length}}" class="metric-empty"><image src="/assets/design-empty.png" mode="aspectFit"/><text>暂无明细</text></view>
+    </view>
+  </view>
+</block>
+
+<block wx:if="{{view === 'support'}}"><view class="design-support-grid"><button bindtap="onOnline"><image src="/assets/service-online.png" mode="aspectFit"/>在线客服</button><button bindtap="onSupport"><image src="/assets/service-trade.png" mode="aspectFit"/>买卖专线</button><button bindtap="onSupport"><image src="/assets/service-phone.png" mode="aspectFit"/>服务热线</button></view><text class="support-time">工作时间：{{shop ? shop.hours || '待公布' : '正在读取'}}</text><view class="design-empty"><image src="/assets/design-empty.png" mode="aspectFit"/><text>没有找到任何内容</text></view><text class="support-time">没有更多数据了</text></block>
+
+
+
+
+</view>
