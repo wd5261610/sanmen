@@ -1,0 +1,22 @@
+/**
+ * 商品标题截断（视图层 WXS，wxml 里直接调用）
+ *
+ * 为什么放在 WXS 而不是各页 JS：列表卡片有首页、发现、自营专区、易货专区好几处，
+ * 每处都在各自的 JS 里造数据，散着改必然漏一个；WXS 只改 wxml 一处、不改原始数据，
+ * aria-label 仍能读到完整商品名（无障碍与搜索不受影响）。
+ *
+ * 口径：超过 26 个字符就截断并加省略号。中文字符按 1 个算（String.length 对 BMP 字符即是字数）。
+ */
+var DEFAULT_MAX = 26;
+
+function cut(value, max) {
+  var text = value === undefined || value === null ? '' : value + '';
+  var limit = max > 0 ? max : DEFAULT_MAX;
+  if (text.length <= limit) return text;
+  return text.substring(0, limit) + '…';
+}
+
+module.exports = {
+  cut: cut,
+  max: DEFAULT_MAX
+};

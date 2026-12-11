@@ -1,0 +1,18 @@
+.partner-detail .detail-search{margin-right:0;}
+.detail-header-icon{width:40rpx;height:40rpx;flex:none;padding:0;font-size:32rpx;line-height:40rpx;}
+.detail-header-icon image{width:32rpx;height:32rpx;display:block;}
+.partner-detail .detail-nav{gap:14rpx;padding:0 20rpx;}
+.partner-detail .detail-back{padding:0 8rpx;}
+.partner-detail .detail-hero>image{height:750rpx;display:block;}
+.partner-detail .detail-counter{background:rgba(0,0,0,.24);padding:2rpx 15rpx;}
+.partner-detail .detail-price-band{min-height:115rpx;background:linear-gradient(180deg,#ff5900,#ff7900);}
+.partner-detail .detail-info{margin-top:18rpx;padding-bottom:46rpx;}
+.partner-detail .detail-review-chips{gap:12rpx;}
+.partner-detail .detail-review-chips text{font-size:27rpx;padding:12rpx 18rpx;white-space:nowrap;}
+.partner-detail .detail-review-empty{padding:32rpx 0 0;}
+.partner-store-metrics{display:flex;justify-content:space-between;background:#fff;color:#999;font-size:27rpx;padding:14rpx 26rpx 26rpx;border-bottom:1rpx solid #eee;}
+.partner-description-image{width:100%;display:block;background:#fff;}
+.partner-detail .detail-divider-title{display:flex;align-items:center;justify-content:center;gap:18rpx;}
+.partner-detail .detail-divider-title::before,.partner-detail .detail-divider-title::after{content:'';width:145rpx;height:1rpx;background:#ddd;}
+.partner-detail .detail-footer{gap:45rpx;}
+.partner-detail .detail-footer .detail-buy{margin-left:105rpx;}

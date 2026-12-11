@@ -1,0 +1,32 @@
+/* 易货专区主题（双保险）
+ *
+ * 正常路径：app.wxss 里 .barter-theme 把 --brand / --brand-soft 换成蓝色，
+ * 全站强调色统一跟随变量变化，版式与其他样式完全共用，不产生第二份样式表。
+ *
+ * 下面这组显式覆盖是兜底：万一运行环境的 wxss 不解析自定义属性，
+ * 这些规则仍会把易货链路上的强调色换成蓝色，不会退回橙色。
+ */
+.barter-theme .detail-tabs .active { color: #0c4da4; border-bottom-color: #0c4da4; }
+.barter-theme .detail-price-band { background: #0c4da4; }
+.barter-theme .detail-orange { color: #0c4da4; }
+.barter-theme .detail-store-outline { border-color: #0c4da4; color: #0c4da4; }
+.barter-theme .detail-store-enter { background: #0c4da4; }
+.barter-theme .detail-footer .detail-buy { background: #0c4da4; }
+.barter-theme .sku-price { color: #0c4da4; }
+.barter-theme .sku-options .selected { color: #0c4da4; border-color: #0c4da4; background: #f2f6fd; }
+.barter-theme .sku-done { background: #0c4da4; }
+.barter-theme .design-nav-action { color: #0c4da4; }
+.barter-theme .design-error button { color: #0c4da4; }
+.barter-theme .design-tabs .active { color: #0c4da4; border-bottom-color: #0c4da4; }
+.barter-theme .design-pills .active { background: #0c4da4; }
+.barter-theme .design-history .reply { color: #0c4da4; }
+.barter-theme .payment-discount-amount,
+.barter-theme .payment-saved { color: #0c4da4; }
+.barter-theme .payment-chevron { color: #0c4da4; }
+.barter-theme .payment-selected { background: #0c4da4; }
+.barter-theme .payment-details-done { background: #0c4da4; }
+.barter-theme .payment-footer-total .payment-footer-number { color: #0c4da4; }
+.barter-theme .payment-footer-saved { color: #0c4da4; }
+.barter-theme .cashier-pay { background: #0c4da4; }
+.barter-theme .cashier-method-radio { color: #0c4da4; }
+.barter-theme .cashier-method.is-current .cashier-method-label { color: #0c4da4; }

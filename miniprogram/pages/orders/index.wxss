@@ -1,0 +1,15 @@
+@import "../../styles/design.wxss";
+.order-gift{display:block;margin:22rpx 0;color:#58846a;font-size:28rpx;line-height:1.8;}.order-offline .order-goods{gap:18rpx;}.order-offline .goods-name>text:first-child{white-space:normal;}.order-offline .goods-name .design-muted{font-size:26rpx;}.order-offline .design-outline{margin-top:22rpx;color:#0c4da4;border-color:#dce5ef;}.order-head>text:first-child{flex:1;min-width:0;}.order-head>text:last-child{flex-shrink:0;}.design-tabs button{min-width:0;font-size:26rpx;}
+.orders-sticky{position:sticky;z-index:20;}.order-tool{margin-left:auto!important;background:white!important;padding:0 4rpx!important;font-size:36rpx;}.order-card{margin:24rpx 16rpx;padding:24rpx;border-radius:16rpx;}.order-head{display:flex;justify-content:space-between;font-size:29rpx;gap:12rpx;}.order-goods{display:flex;gap:24rpx;margin-top:38rpx;}.order-goods image{width:128rpx;height:128rpx;border-radius:5rpx;flex-shrink:0;}.goods-name{flex:1;min-width:0;display:flex;flex-direction:column;gap:10rpx;}.goods-name>text:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.goods-price{display:flex;flex-direction:column;align-items:flex-end;gap:8rpx;}.order-total{display:block;text-align:right;margin-top:45rpx;font-size:27rpx;}
+/* 待支付订单的操作区：继续付款与取消订单并排，两个按钮等宽，避免取消按钮被挤成小字看不清 */
+.order-actions{display:flex;gap:16rpx;margin-top:22rpx;}
+.order-actions .design-outline{flex:1;margin-top:0;text-align:center;}
+.order-cancel{flex:1;padding:12rpx 22rpx;border:1rpx solid #e8cbc3;border-radius:30rpx;background:#fff;color:#b5432f;font-size:25rpx;text-align:center;}
+.order-cancel[disabled]{opacity:.5;}
+.order-tip{display:block;margin:20rpx 16rpx 0;padding:16rpx 22rpx;border-radius:12rpx;background:#fdf4ef;color:#a4593c;font-size:24rpx;line-height:1.6;}
+
+/* 已发货订单的物流行：左侧承运商与运单号，右侧入口 */
+.order-express{display:flex;align-items:center;gap:16rpx;margin-top:20rpx;padding:16rpx 20rpx;border-radius:12rpx;background:#f6f8f7;}
+.order-express-text{flex:1;font-size:24rpx;color:#58846a;line-height:1.6;word-break:break-all;}
+.order-express-link{flex:none;padding:6rpx 20rpx;border:1rpx solid #d5e3da;border-radius:26rpx;background:#fff;color:#3d6b52;font-size:23rpx;line-height:1.6;}
+.order-express-link::after{border:0;}

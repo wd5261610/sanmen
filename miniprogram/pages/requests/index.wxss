@@ -1,0 +1,2 @@
+@import "../../styles/design.wxss";
+.feedback-section{display:flex;justify-content:space-between;padding:20rpx 26rpx;background:#f3f3f3;color:#666;font-size:27rpx;}.feedback-section button{color:var(--brand, #ff6000);}.feedback-description{width:100%;padding:22rpx 26rpx;background:white;height:188rpx;font-size:29rpx;line-height:1.7;}.feedback-images{padding:24rpx 26rpx;background:white;min-height:275rpx;}.rating-row{display:flex;align-items:center;gap:12rpx;padding:16rpx 26rpx;}.rating-row button{color:#c9c9c9;font-size:36rpx;}.rating-row button.rated{color:#ff5238;}

@@ -1,0 +1,9 @@
+const api = require('./api');
+const stateNames = { pending: '待处理', processing: '处理中', created: '待审核', paid: '已入账', rejected: '已拒绝', completed: '已完成', waitPayment: '待登记打款', failPayment: '登记失败', successed: '已登记', refund: '已冲回', running: '参团中', drawn: '已开奖', success: '已成团', failed: '未成团', reversed: '已冲回', hidden: '待审核', normal: '已发布', approved: '已同意' };
+const date = v => { if (!v) return ''; const parsed = Date.parse(v); return /(?:Z|[+-]\d\d:\d\d)$/.test(v) && Number.isFinite(parsed) ? new Date(parsed + 8 * 3600000).toISOString().slice(0, 16).replace('T', ' ') : String(v).slice(0, 16).replace('T', ' '); };
+const row = r => ({ ...r, date: date(r.createdAt), stateName: stateNames[r.status] || r.status || '', image: api.image(r.image) });
+function load(page, path, authenticated, apply) { page.pendingLoads = (page.pendingLoads || 0) + 1; page.setData({ loading: true, ...(page.pendingLoads === 1 ? { error: '' } : {}) }); return api.request(path, 'GET', undefined, authenticated).then(data => { if (data === null) throw new Error('请启动商城后台后使用此页面'); apply(data); }).catch(e => page.setData({ error: e.message })).finally(() => { page.pendingLoads--; page.setData({ loading: page.pendingLoads > 0 }); }); }
+function save(page, path, method, values, done) { if (page.data.saving) return; page.setData({ saving: true, error: '' }); return api.request(path, method, values, true).then(data => { if (data === null) throw new Error('请启动商城后台后重试'); done(data); }).catch(e => page.setData({ error: e.message })).finally(() => page.setData({ saving: false })); }
+const requestId = () => 'member-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+const field = function(e) { this.setData({ [e.currentTarget.dataset.field]: e.detail.value }); };
+module.exports = { api, load, save, row, date, field, requestId, stateNames };

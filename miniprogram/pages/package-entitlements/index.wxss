@@ -1,0 +1,42 @@
+@import "../../styles/design.wxss";
+
+.page { min-height: 100vh; background: #f5f6f8; padding-bottom: calc(40rpx + env(safe-area-inset-bottom)); }
+.nav { display: flex; align-items: center; background: #0c4da4; color: #ffffff; padding-left: 20rpx; }
+.nav-back { width: 60rpx; font-size: 44rpx; line-height: 1; }
+.nav-title { flex: 1; font-size: 32rpx; font-weight: 600; }
+
+.hint { padding: 80rpx 24rpx; text-align: center; font-size: 27rpx; color: #8a949e; }
+
+.order-card { position: relative; margin: 24rpx; padding: 28rpx; border-radius: 16rpx; background: #ffffff; }
+.order-name { font-size: 30rpx; font-weight: 600; color: #17202a; }
+.order-meta { margin-top: 10rpx; font-size: 24rpx; color: #7b8590; }
+.order-go { margin-top: 16rpx; font-size: 24rpx; color: #0c4da4; }
+
+.bundle-head { margin: 24rpx; padding: 28rpx; border-radius: 16rpx; background: #0c4da4; color: #ffffff; }
+.bundle-name { font-size: 32rpx; font-weight: 600; }
+.bundle-meta { margin-top: 10rpx; font-size: 24rpx; opacity: .88; }
+.bundle-tip { margin-top: 16rpx; padding-top: 16rpx; border-top: 1rpx solid rgba(255, 255, 255, .25); font-size: 22rpx; opacity: .82; }
+
+.ticket { margin: 0 24rpx 20rpx; padding: 24rpx; border-radius: 16rpx; background: #ffffff; border-left: 8rpx solid #0c4da4; }
+.ticket.expired, .ticket.used_up { border-left-color: #c9ced4; opacity: .72; }
+.ticket-head { display: flex; align-items: center; }
+.ticket-title { flex: 1; font-size: 30rpx; font-weight: 600; color: #17202a; }
+.ticket-status { padding: 4rpx 14rpx; border-radius: 20rpx; background: #eef3fb; font-size: 22rpx; color: #0c4da4; }
+.ticket.expired .ticket-status, .ticket.used_up .ticket-status { background: #f0f1f3; color: #8a949e; }
+.ticket-toggle { margin-left: 16rpx; font-size: 23rpx; color: #0c4da4; }
+.ticket-summary { margin-top: 10rpx; font-size: 24rpx; color: #7b8590; }
+
+.ticket-code { margin-top: 20rpx; padding: 20rpx; border-radius: 12rpx; background: #f7f9fc; text-align: center; }
+.code-image { width: 320rpx; height: 320rpx; }
+.code-text { margin-top: 8rpx; font-size: 20rpx; color: #8a949e; word-break: break-all; }
+.code-tip { margin-top: 8rpx; font-size: 22rpx; color: #5a6470; }
+
+.benefit { display: flex; align-items: center; margin-top: 16rpx; padding-top: 16rpx; border-top: 1rpx solid #f0f2f5; }
+.benefit-name { flex: 1; font-size: 27rpx; color: #17202a; }
+.benefit-scope { display: block; margin-top: 4rpx; font-size: 21rpx; color: #9aa3ad; }
+.benefit-count { font-size: 25rpx; color: #0c4da4; }
+.benefit-count.done { color: #a2abb4; }
+
+.remind-bar { margin: 24rpx 24rpx 0; padding: 20rpx 24rpx; border-radius: 12rpx; background: #fff6e8; color: #b47a1c; font-size: 24rpx; line-height: 1.6; }
+
+.foot-tip { margin: 10rpx 24rpx 0; font-size: 22rpx; color: #9aa3ad; line-height: 1.7; }

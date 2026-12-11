@@ -1,0 +1,56 @@
+<view class="page">
+  <view class="nav" style="padding-top:{{statusBarHeight}}px;height:{{navigationHeight}}px">
+    <view class="nav-back" bindtap="onBack">‹</view>
+    <view class="nav-title">我的权益包</view>
+  </view>
+
+  <view wx:if="{{loading}}" class="hint">正在读取…</view>
+  <view wx:elif="{{error}}" class="hint" bindtap="onRetry">{{error}}（点此重试）</view>
+
+  <block wx:elif="{{!orderId}}">
+    <view wx:if="{{!summary.rows.length}}" class="hint">还没有可用的套餐权益</view>
+    <view wx:for="{{summary.rows}}" wx:key="orderId" class="order-card" data-id="{{item.orderId}}" bindtap="onOpenOrder">
+      <view class="order-name">{{item.productName}}</view>
+      <view class="order-meta">{{item.ticketCount}} 张旅游券 · 还剩 {{item.remaining}} 次权益</view>
+      <view class="order-meta">{{item.daysLeft >= 0 ? '有效期剩余 ' + item.daysLeft + ' 天' : '已过期'}} · 到期 {{item.expireAt}}</view>
+      <view class="order-go">查看券码 ›</view>
+    </view>
+  </block>
+
+  <block wx:else>
+    <view wx:if="{{!bundle.available}}" class="hint">{{bundle.reason}}</view>
+    <block wx:else>
+      <view wx:if="{{bundle.reminder}}" class="remind-bar">{{bundle.reminder.text}}，请尽快安排使用</view>
+      <view class="bundle-head">
+        <view class="bundle-name">{{bundle.productName}}</view>
+        <view class="bundle-meta">共 {{bundle.ticketCount}} 张旅游券 · 每张含 {{bundle.itemSummary}}</view>
+        <view wx:if="{{bundle.bundles.length > 1}}" class="bundle-meta">本单含 {{bundle.bundles.length}} 款套餐，券码分开使用</view>
+        <view class="bundle-meta">有效期至 {{bundle.expireAt}}</view>
+        <view class="bundle-tip">到店出示对应券码即可核销，可分别交给不同的人使用；床位到店出示、无需提前预约</view>
+      </view>
+
+      <view wx:for="{{bundle.tickets}}" wx:key="id" class="ticket {{item.status}}">
+        <view class="ticket-head" data-id="{{item.id}}" bindtap="onToggleTicket">
+          <view class="ticket-title">{{item.title}}</view>
+          <view class="ticket-status">{{item.statusName}}</view>
+          <view class="ticket-toggle">{{openTicketId === item.id ? '收起' : '展开'}}</view>
+        </view>
+        <view class="ticket-summary">剩余 {{item.remaining}} / {{item.quantity}} 次 · 到期 {{item.expireText}}</view>
+
+        <block wx:if="{{openTicketId === item.id}}">
+          <view class="ticket-code">
+            <image class="code-image" src="{{item.qrImage}}" mode="aspectFit" data-src="{{item.qrImage}}" bindtap="onPreviewCode"></image>
+            <view class="code-text">{{item.redemptionCode}}</view>
+            <view class="code-tip">请出示给酒店前台、餐厅或码头核销</view>
+          </view>
+          <view wx:for="{{item.items}}" wx:for-item="row" wx:key="id" class="benefit">
+            <view class="benefit-name">{{row.kindName}}<text class="benefit-scope">{{row.scopeLabel}}</text></view>
+            <view class="benefit-count {{row.remaining ? '' : 'done'}}">{{row.text}}</view>
+          </view>
+        </block>
+      </view>
+
+      <view class="foot-tip">权益过期未使用视为放弃，已核销部分不支持退款。</view>
+    </block>
+  </block>
+</view>

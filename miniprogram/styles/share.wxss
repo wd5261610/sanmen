@@ -1,0 +1,35 @@
+/* Figma 67:13393 / 67:13424. Dimensions scaled from 456px to 750rpx. */
+.share-mask { position: fixed; inset: 0; z-index: 110; background: rgba(0,0,0,.64); font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif; color: #3c3c3c; }
+.share-sheet { position: absolute; left: 0; right: 0; bottom: 0; padding: 26.316rpx 0 calc(env(safe-area-inset-bottom) + 0rpx); background: #fff; border-radius: 23.026rpx 23.026rpx 0 0; }
+.share-sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 0 39.474rpx; }
+.share-title { font-size: 29.605rpx; line-height: 46.053rpx; }
+/* 赠券固定金额：只展示规则，不再让会员填金额 */
+.share-gift-note { display: block; padding: 23.026rpx 39.474rpx 0; }
+.share-gift-main { display: block; font-size: 27.961rpx; line-height: 42.763rpx; color: #1454a4; font-weight: 700; }
+.share-gift-sub { display: block; margin-top: 6.579rpx; font-size: 23.026rpx; line-height: 36.184rpx; color: #7a8a9a; }
+.share-gift-warn { display: block; margin-top: 9.868rpx; font-size: 23.026rpx; line-height: 36.184rpx; color: #c0392b; }
+.share-options { display: flex; gap: 13.158rpx; padding: 23.026rpx 29.605rpx 0; }
+.share-action { flex: 1 1 0; min-width: 0; height: 171.053rpx; display: flex; flex-direction: column; align-items: center; flex-shrink: 0; font-size: 27.026rpx; line-height: 34.539rpx; }
+.share-icon-slot { width: 98.684rpx; height: 98.684rpx; border-radius: 50%; background: #f3f3f3; display: flex; align-items: center; justify-content: center; margin-bottom: 26.316rpx; }
+.share-icon { width: 39.474rpx; height: 39.474rpx; }
+.share-cancel { display: flex; align-items: center; justify-content: center; width: 100%; height: 85.526rpx; margin-top: 23.026rpx; border-top: 1.645rpx solid #e9e9e9; font-size: 29.605rpx; }
+.share-poster { position: absolute; left: 98.684rpx; bottom: calc(460.526rpx + env(safe-area-inset-bottom)); width: 552.632rpx; height: 789.474rpx; border-radius: 16.447rpx; overflow: hidden; background: linear-gradient(90deg,#d6e8f2,#f5fbff); text-align: center; }
+.share-waves { position: absolute; left: 0; top: 0; width: 552.632rpx; height: 789.474rpx; }
+.share-brand { position: absolute; left: 207.237rpx; top: 85.526rpx; width: 138.158rpx; height: 138.158rpx; }
+.share-brand-disc, .share-brand-arc { position: absolute; inset: 0; width: 138.158rpx; height: 138.158rpx; }
+.share-brand-image { position: absolute; left: 26.612rpx; top: 24.918rpx; width: 84.933rpx; height: 69.578rpx; }
+.share-brand-title { position: absolute; left: 0; top: 106.447rpx; width: 138.158rpx; font-size: 22.125rpx; line-height: 27.179rpx; color: #fff; }
+.share-name { position: absolute; top: 236.842rpx; left: 59.211rpx; width: 434.211rpx; height: 46.053rpx; font-size: 31.25rpx; font-weight: 700; line-height: 46.053rpx; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.share-invitation { position: absolute; top: 296.053rpx; left: 59.211rpx; width: 434.211rpx; height: 52.632rpx; font-size: 34.539rpx; line-height: 52.632rpx; white-space: nowrap; }
+.share-blue { color: #6185ff; }
+.share-qr { position: absolute; left: 131.579rpx; top: 361.842rpx; width: 289.474rpx; height: 289.474rpx; }
+.share-tip { position: absolute; left: 59.211rpx; top: 690.789rpx; width: 434.211rpx; height: 46.053rpx; font-size: 29.605rpx; line-height: 46.053rpx; color: #a5a5a5; white-space: nowrap; }
+.share-reward { position: absolute; left: 59.211rpx; top: 646.447rpx; width: 434.211rpx; height: 46.053rpx; font-size: 28.289rpx; font-weight: 700; line-height: 46.053rpx; color: #1454a4; white-space: nowrap; }
+/* Keep both states reachable on short phone windows. */
+@media (min-aspect-ratio: 1/2) { .share-poster { transform: scale(.88); transform-origin: bottom center; } }
+
+.share-brand-image{left:0;top:16rpx;width:138.158rpx;height:82rpx;}
+.share-brand-title{color:#064ea8;}
+.share-export-image{display:block;width:100%;height:100%;}.share-code-status{position:absolute;left:50rpx;right:50rpx;top:420rpx;color:#6381a0;font-size:27rpx;line-height:1.8;}.share-code-status button{display:inline-block;margin:16rpx auto 0;font-size:26rpx;line-height:1.5;color:#0c4da4;background:#e6f0fb;border-radius:999rpx;padding:10rpx 28rpx;}.share-poster .share-tip{font-size:26rpx;line-height:1.6;white-space:normal;}/* Canvas 2D 是连同层渲染也会盖住页面的组件：必须放到屏幕外，靠 2D 上下文自身离屏绘制能力出图。
+   （旧版 createCanvasContext 离屏画不出东西，所以代码里优先 2D，旧接口只作兜底。） */
+.invite-poster-canvas{position:fixed;left:-2000px;top:0;width:750px;height:1070px;pointer-events:none;opacity:0;}.share-action[disabled]{opacity:.45;}

@@ -1,0 +1,17 @@
+<view class="design-page offline-page">
+  <view class="design-header" style="padding-top:{{statusBarHeight}}px"><view class="design-nav" style="height:{{navigationHeight}}px"><text>{{title}}</text></view></view>
+  <view style="height:{{statusBarHeight + navigationHeight}}px"></view>
+  <view wx:if="{{error}}" class="design-error"><text>{{error}}</text><button bindtap="onRetry">刷新重试</button></view>
+  <text wx:if="{{loading}}" class="design-loading">正在读取后台记录…</text>
+
+  <block wx:if="{{view === 'list'}}">
+    <view wx:if="{{privacyVisible}}" class="off-privacy-mask"><view class="off-privacy-sheet"><text class="off-card-title">为你发现附近门店</text><text>需要使用你当前的位置，计算门店距离并推荐最近的门店。</text><text>位置信息仅用于本次页面排序。</text><button class="off-privacy-link" bindtap="onPrivacyDocument">阅读《{{privacyName || '隐私保护指引'}}》</button><view><button bindtap="onPrivacyCancel">暂不开启</button><button id="nearby-privacy-agree" open-type="agreePrivacyAuthorization" bindagreeprivacyauthorization="onPrivacyAgree">同意并继续</button></view></view></view>
+    <view class="off-hero"><view class="off-search"><view class="off-search-icon"></view><input placeholder="搜索门店 / 商品 / 套餐" placeholder-class="off-search-placeholder" aria-label="搜索门店或套餐" value="{{keyword}}" bindinput="onKeyword"/></view><text class="off-eyebrow">渔洲易选 · 线下门店</text><view class="off-title"><text>线下门店，</text><text>到店自提。</text></view><text class="off-intro-tag">先选门店，再挑商品</text></view>
+    <view class="off-location-bar"><view><text class="off-location-title">{{locationState === 'ready' ? '附近门店' : '发现身边门店'}}</text><text class="off-location-status">{{locationText || '获取位置，优先推荐最近门店'}}</text></view><button bindtap="onLocate" disabled="{{locating}}">{{locating ? '定位中…' : locationState === 'denied' ? '开启定位' : '重新定位'}}<text>⌖</text></button></view>
+    <view class="off-category-row"><button wx:for="{{categories}}" wx:key="*this" class="{{category === item ? 'active' : ''}}" data-category="{{item}}" bindtap="onCategory">{{item}}</button></view>
+    <view class="off-list-tools"><text>{{hasNearby ? '离你最近的门店' : '全部门店'}}</text><text class="off-section-note">{{hasNearby ? '按直线距离排序' : '门店列表'}}</text></view>
+    <view wx:for="{{stores}}" wx:key="id" class="design-card off-store" data-id="{{item.id}}" bindtap="onStore"><image class="off-store-cover" src="{{item.image}}" mode="aspectFill" lazy-load="{{true}}"/><view class="off-store-body"><text class="off-card-title">{{item.name}}</text><view class="off-store-distance"><text wx:if="{{item.nearest}}" class="off-nearest">离你最近</text><text wx:if="{{item.distanceText}}">约 {{item.distanceText}} · 直线距离</text><text wx:elif="{{!item.locationReady}}">门店地图位置待完善</text></view><view class="off-store-tags"><text wx:if="{{item.category}}" class="off-tag">{{item.category}}</text><text class="off-tag off-tag-orange">到店使用 · 自提</text></view><text class="off-store-location">{{item.city}} {{item.address || '地址由平台维护'}}</text><view class="off-store-foot"><text>平台统一上架 · 三种付款方式</text><text class="off-link">查看门店商品 →</text></view></view></view>
+    <view wx:if="{{!stores.length && !loading && !error}}" class="design-empty"><image src="/assets/design-empty.png" mode="aspectFit"/><text>{{keyword || category !== '全部' ? '没有匹配的门店' : '暂无已上架门店'}}</text><text class="design-muted">{{keyword || category !== '全部' ? '试试其他分类或名称' : '平台新增并启用门店后，在这里展示'}}</text></view>
+  </block>
+
+  </view>
