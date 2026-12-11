@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>门店下单</title>
+  <link rel="stylesheet" href="/h5/css/style.css">
+  <style>
+    .oo-head { position: sticky; top: 0; z-index: 12; background: #0c4da4; color: #fff; padding: 12px 14px; display: flex; align-items: center; }
+    .oo-head .back { width: 36px; font-size: 20px; line-height: 1; }
+    .oo-head .title { flex: 1; font-size: 16px; font-weight: 600; text-align: center; margin-right: 36px; }
+
+    .oo-card { background: #fff; margin: 10px 12px 0; border-radius: 10px; padding: 14px; }
+    .oo-card h3 { font-size: 14px; font-weight: 600; margin-bottom: 10px; }
+    .prod { display: flex; gap: 10px; }
+    .prod img { width: 80px; height: 80px; border-radius: 8px; object-fit: cover; background: #f0f0f0; }
+    .prod .meta { flex: 1; min-width: 0; }
+    .prod .name { font-size: 14px; color: #222; line-height: 1.4; }
+    .prod .price { margin-top: 6px; color: #ff360c; font-size: 18px; font-weight: 700; font-family: "Roboto", Arial, sans-serif; }
+
+    .row { display: flex; justify-content: space-between; font-size: 13px; color: #666; padding: 6px 0; }
+    .row b { color: #222; }
+    .row .red { color: #ff360c; }
+    .row.total { border-top: 1px solid #f2f2f2; margin-top: 6px; padding-top: 10px; font-size: 14px; }
+    .row.total b { color: #ff360c; font-size: 20px; }
+
+    .qty { display: flex; align-items: center; gap: 14px; justify-content: flex-end; margin-top: 10px; }
+    .qty button { width: 30px; height: 30px; border: 1px solid #ddd; border-radius: 6px; background: #fff; font-size: 16px; }
+    .qty span { min-width: 24px; text-align: center; font-size: 15px; }
+
+    .notice { margin-top: 10px; font-size: 12px; color: #8a6100; background: #fff8e6; border: 1px solid #f3dca6; border-radius: 8px; padding: 10px 12px; line-height: 1.7; }
+    .tip { margin-top: 10px; font-size: 12px; color: #3056a0; background: #f5f8ff; border: 1px solid #d8e4f8; border-radius: 8px; padding: 10px 12px; line-height: 1.7; }
+
+    .bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 31; background: #fff; border-top: 1px solid #eee; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 12px; }
+    .bar .sum { flex: 1; font-size: 13px; color: #666; }
+    .bar .sum b { color: #ff360c; font-size: 20px; font-family: "Roboto", Arial, sans-serif; }
+    .bar button { width: 150px; height: 44px; border-radius: 6px; background: #0c4da4; color: #fff; font-size: 16px; font-weight: 600; }
+    .bar button:disabled { background: #ccc; }
+
+    .qr { text-align: center; padding: 10px 0; }
+    .qr img { width: 200px; height: 200px; }
+    .qr .code { margin-top: 6px; font-size: 12px; color: #666; word-break: break-all; }
+    .empty { padding: 60px 20px; text-align: center; color: #999; font-size: 14px; }
+    .state { text-align: center; padding: 18px 0 6px; }
+    .state .s { font-size: 20px; font-weight: 700; color: #0c4da4; }
+    .state .d { margin-top: 6px; font-size: 12px; color: #999; }
+  </style>
+</head>
+<body class="page" style="padding-bottom:90px;">
+  <div class="oo-head">
+    <div class="back" onclick="history.back()">‹</div>
+    <div class="title">门店下单</div>
+  </div>
+  <div id="wrap"><div class="empty">加载中…</div></div>
+  <div class="bar" id="bar" style="display:none;">
+    <div class="sum">商品合计 <b id="sum">¥0.00</b></div>
+    <button id="mainBtn">确认购买</button>
+  </div>
+
+  <script src="/h5/js/api.js"></script>
+  <script>
+    // 门店商品详情/下单页与小程序一致：底部只留「商品合计 + 确认购买」，不显示全局 tabBar
+    if (!API.AuthAPI.signedIn()) {
+      location.replace('/h5/login.html?returnTo=' + encodeURIComponent(location.pathname + location.search));
+    }
+
+    const productId = API.getQuery('productId');
+    const existOrderId = API.getQuery('orderId');
+    const money = v => '¥' + Number(v || 0).toFixed(2);
+
+    let quantity = 1;
+    let quote = null;
+    let order = null;
+    let busy = false;
+
+    async function loadQuote() {
+      const wrap = document.getElementById('wrap');
+      if (!productId) { wrap.innerHTML = '<div class="empty">缺少商品参数</div>'; return; }
+      try {
+        quote = await API.MemberAPI.offlineQuote({ productId, quantity });
+        renderQuote();
+      } catch (err) {
+        if (err.code === 401) { location.replace('/h5/login.html?returnTo=' + encodeURIComponent(location.pathname + location.search)); return; }
+        wrap.innerHTML = `<div class="empty">加载失败：${API.escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function renderQuote() {
+      const q = quote;
+      document.getElementById('wrap').innerHTML = `
+        <div class="oo-card">
+          <div class="prod">
+            <img src="${API.escapeHtml(API.toAssetUrl(q.image || ''))}" alt="" onerror="this.style.background='#f0f0f0'">
+            <div class="meta">
+              <div class="name">${API.escapeHtml(q.productName)}</div>
+              <div class="price">${money(q.unitCents / 100)}</div>
+            </div>
+          </div>
+          <div class="qty">
+            <button id="minus">−</button><span id="qty">${q.quantity}</span><button id="plus">+</button>
+          </div>
+        </div>
+
+        <div class="oo-card">
+          <h3>费用明细</h3>
+          <div class="row"><span>商品金额</span><b>${money(q.totalCents / 100)}</b></div>
+          <div class="row"><span>消费券抵扣</span><b class="red">-${API.escapeHtml(q.consumption)}</b></div>
+          <div class="row"><span>应付现金</span><b class="${Number(q.cashCents) > 0 ? 'red' : ''}">${money(q.cashCents / 100)}</b></div>
+          <div class="row"><span>赠送消费券</span><b>${API.escapeHtml(q.rewardTotal)}</b></div>
+          <div class="row total"><span>需支付</span><b>${money(q.totalCents / 100)}</b></div>
+          <div class="tip">消费券余额 ${API.escapeHtml(q.consumptionAvailable)}；付款成功后生成提货码，到店出示即可核销。</div>
+          ${Number(q.cashCents) > 0 ? `<div class="notice">${API.escapeHtml(q.cashNotice || '本单含现金，需在线支付完成。')}</div>` : ''}
+        </div>
+      `;
+
+      document.getElementById('minus').addEventListener('click', () => { if (quantity > 1) { quantity--; loadQuote(); } });
+      document.getElementById('plus').addEventListener('click', () => { if (quantity < 999) { quantity++; loadQuote(); } });
+
+      const bar = document.getElementById('bar');
+      const btn = document.getElementById('mainBtn');
+      document.getElementById('sum').textContent = money(q.totalCents / 100);
+      bar.style.display = 'flex';
+      btn.disabled = false;
+      btn.textContent = '确认购买';
+      btn.onclick = submit;
+    }
+
+    async function submit() {
+      if (busy) return;
+      busy = true;
+      const btn = document.getElementById('mainBtn');
+      btn.disabled = true; btn.textContent = '提交中...';
+      try {
+        const requestId = 'h5off-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+        const created = await API.MemberAPI.offlineCreate({
+          productId, quantity, quoteToken: quote.quoteToken, requestId
+        });
+        order = created;
+        if (created.canPay) {
+          // 全券支付：直接从账户扣券完成付款
+          const paid = await API.MemberAPI.offlinePay(created.id, created.version);
+          order = await API.MemberAPI.offlineOrder(paid.id).catch(() => paid);
+          renderOrder();
+          return;
+        }
+        // 含现金：需要在线支付（H5 无法调起微信收银台）
+        renderOrder();
+      } catch (err) {
+        btn.disabled = false; btn.textContent = '确认购买';
+        if (err.code === 403 && /会员身份|激活/.test(err.message)) {
+          if (confirm('当前账号尚未激活，激活后才能下单。\n是否现在去激活？')) {
+            location.href = '/h5/member-center.html?view=activate';
+            return;
+          }
+        }
+        alert('下单失败：' + err.message);
+      } finally {
+        busy = false;
+      }
+    }
+
+    async function loadOrder() {
+      try {
+        order = await API.MemberAPI.offlineOrder(existOrderId);
+        renderOrder();
+      } catch (err) {
+        document.getElementById('wrap').innerHTML = `<div class="empty">加载失败：${API.escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function renderOrder() {
+      const o = order;
+      const paid = o.state === 'paid' || o.state === 'redeemed';
+      document.getElementById('wrap').innerHTML = `
+        <div class="state">
+          <div class="s">${API.escapeHtml(o.stateName || o.state)}</div>
+          <div class="d">${API.escapeHtml(o.storeName || '')} · 共 ${o.quantity} 份</div>
+        </div>
+
+        ${paid && o.qrImage ? `
+        <div class="oo-card">
+          <h3>提货码</h3>
+          <div class="qr">
+            <img src="${o.qrImage}" alt="提货码">
+            <div class="code">${API.escapeHtml(o.redemptionCode || '')}</div>
+          </div>
+          <div class="tip">到店出示给店员扫码核销；${API.escapeHtml(o.validityText || '')}</div>
+        </div>` : `
+        <div class="oo-card">
+          <h3>订单信息</h3>
+          <div class="row"><span>商品</span><b>${API.escapeHtml(o.productName || '')}</b></div>
+          <div class="row"><span>金额</span><b>${money(o.total)}</b></div>
+          <div class="row"><span>消费券</span><b class="red">-${API.escapeHtml(o.consumption || '0.00')}</b></div>
+          <div class="row"><span>现金</span><b>${money(o.cash)}</b></div>
+          ${o.paymentLabel ? `<div class="row"><span>付款方式</span><b>${API.escapeHtml(o.paymentLabel)}</b></div>` : ''}
+          ${o.paidAt ? `<div class="row"><span>付款时间</span><b>${API.escapeHtml(String(o.paidAt).replace('T', ' ').slice(0, 19))}</b></div>` : ''}
+          ${o.redeemedAt ? `<div class="row"><span>核销时间</span><b>${API.escapeHtml(String(o.redeemedAt).replace('T', ' ').slice(0, 19))}</b></div>` : ''}
+          ${o.canWechatPay ? `<div class="notice">本单含现金 ${money(o.cash)}，需在线支付。H5 暂不支持调起微信收银台，请在微信小程序内完成支付；未支付不会扣除消费券。</div>` : ''}
+        </div>`}
+
+        ${o.canCancel ? `<div class="oo-card"><button id="cancelBtn" style="width:100%;height:40px;border-radius:20px;background:#f2f4f5;color:#333;font-size:14px;">取消订单</button></div>` : ''}
+        ${o.canRefund ? `<div class="oo-card"><button id="refundBtn" style="width:100%;height:40px;border-radius:20px;background:#fff3f0;color:#df1119;font-size:14px;">申请未核销退款</button></div>` : ''}
+      `;
+
+      const bar = document.getElementById('bar');
+      bar.style.display = 'none';
+
+      const cancelBtn = document.getElementById('cancelBtn');
+      if (cancelBtn) cancelBtn.addEventListener('click', async () => {
+        if (!confirm('确定取消这个门店订单？')) return;
+        try { await API.MemberAPI.offlineCancel(o.id, o.version); alert('订单已取消'); location.href = '/h5/orders.html?channel=offline'; }
+        catch (err) { alert(err.message); }
+      });
+
+      const refundBtn = document.getElementById('refundBtn');
+      if (refundBtn) refundBtn.addEventListener('click', async () => {
+        const reason = prompt('请填写退款原因');
+        if (!reason || !reason.trim()) { if (reason !== null) alert('退款原因不能为空'); return; }
+        if (!confirm('审核通过后按实际付款组成分别退回；确定申请退款？')) return;
+        refundBtn.disabled = true;
+        try {
+          await API.MemberAPI.offlineRefund(o.id, o.version, reason.trim());
+          alert('退款申请已提交，请等待平台处理');
+          order = await API.MemberAPI.offlineOrder(o.id);
+          renderOrder();
+        } catch (err) {
+          refundBtn.disabled = false;
+          alert(err.message);
+        }
+      });
+    }
+
+    if (existOrderId) loadOrder(); else loadQuote();
+  </script>
+</body>
+</html>

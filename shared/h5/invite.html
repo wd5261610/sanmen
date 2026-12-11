@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>邀请好友</title>
+  <link rel="stylesheet" href="/h5/css/style.css">
+  <style>
+    .iv-head { position: sticky; top: 0; z-index: 12; background: #0c4da4; color: #fff; padding: 12px 14px; display: flex; align-items: center; }
+    .iv-head .back { width: 36px; font-size: 20px; line-height: 1; }
+    .iv-head .title { flex: 1; font-size: 16px; font-weight: 600; text-align: center; margin-right: 36px; }
+
+    .poster { margin: 14px; background: linear-gradient(160deg, #0c4da4, #2f74cf); border-radius: 14px; padding: 22px 18px; color: #fff; text-align: center; box-shadow: 0 8px 24px rgba(12,77,164,.18); }
+    .poster h2 { font-size: 20px; font-weight: 700; }
+    .poster .sub { margin-top: 8px; font-size: 13px; opacity: .9; line-height: 1.6; }
+    .qr-box { margin: 18px auto 0; width: 210px; background: #fff; border-radius: 12px; padding: 12px; }
+    .qr-box img { width: 100%; display: block; border-radius: 6px; }
+    .qr-box .placeholder { width: 100%; height: 186px; display: flex; align-items: center; justify-content: center; color: #999; font-size: 13px; }
+    .poster .name { margin-top: 14px; font-size: 13px; opacity: .92; }
+    .poster .gift { margin-top: 6px; font-size: 12px; opacity: .85; }
+
+    .iv-card { background: #fff; margin: 0 14px 10px; border-radius: 10px; padding: 14px; }
+    .iv-card h3 { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+    .link-row { display: flex; align-items: center; gap: 8px; }
+    .link-row input { flex: 1; min-width: 0; font-size: 12px; color: #555; background: #f6f8fb; border: none; border-radius: 6px; padding: 9px 10px; }
+    .link-row button { flex-shrink: 0; font-size: 13px; color: #fff; background: #0c4da4; border-radius: 6px; padding: 9px 14px; }
+    .hint { margin-top: 8px; font-size: 12px; color: #999; line-height: 1.6; }
+    .blocked { margin: 14px; background: #fff8e6; border: 1px solid #f3dca6; color: #8a6100; border-radius: 10px; padding: 14px; font-size: 13px; line-height: 1.7; }
+    .btns { display: flex; gap: 10px; margin: 14px; }
+    .btns button, .btns a { flex: 1; height: 44px; line-height: 44px; text-align: center; border-radius: 22px; font-size: 15px; }
+    .btns .solid { background: #0c4da4; color: #fff; font-weight: 600; }
+    .btns .ghost { background: #fff; color: #0c4da4; border: 1px solid #0c4da4; }
+    .empty { padding: 60px 20px; text-align: center; color: #999; font-size: 14px; }
+  </style>
+</head>
+<body class="page">
+  <div class="iv-head">
+    <div class="back" onclick="history.back()">‹</div>
+    <div class="title">邀请好友</div>
+  </div>
+  <div id="wrap"><div class="empty">加载中…</div></div>
+
+  <script src="/h5/js/api.js"></script>
+  <script>
+    API.renderTabBar();
+
+    if (!API.AuthAPI.signedIn()) {
+      location.replace('/h5/login.html?returnTo=' + encodeURIComponent(location.pathname));
+    }
+
+    let invitation = null;
+    let qrDataUrl = '';
+
+    function inviteLink(code) {
+      return location.origin + '/go?ref=' + encodeURIComponent(code);
+    }
+
+    async function load() {
+      const wrap = document.getElementById('wrap');
+      try {
+        invitation = await API.MemberAPI.invitation();
+        render();
+        loadQr();
+      } catch (err) {
+        if (err.code === 401) { location.replace('/h5/login.html?returnTo=' + encodeURIComponent(location.pathname)); return; }
+        // 未激活会员没有邀请码：后端返回 404/403，这里给出可读的说明而不是报错
+        if (err.code === 404 || err.code === 403 || /邀请已失效|会员身份待完善|未开通/.test(err.message || '')) {
+          wrap.innerHTML = `
+            <div class="poster">
+              <h2>成为正式会员后即可邀请好友</h2>
+              <div class="sub">你现在是「未激活」状态，绑定推荐人后就能生成专属邀请码</div>
+            </div>
+            <div class="blocked">
+              激活方式：使用推荐人分享的二维码或邀请链接进入并完成注册，系统会自动绑定推荐关系。
+              如已注册仍未激活，请联系推荐人或平台客服。
+            </div>
+            <div class="btns">
+              <a class="solid" href="/h5/account.html">返回我的</a>
+              <a class="ghost" href="/h5/index.html">去逛逛</a>
+            </div>`;
+          return;
+        }
+        wrap.innerHTML = `<div class="empty">加载失败：${API.escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function render() {
+      const inv = invitation || {};
+      const blocked = Boolean(inv.giftBlocked);
+      const giftYuan = inv.giftAmountYuan !== undefined ? String(inv.giftAmountYuan).replace(/\.00$/, '') : '';
+      const link = inv.code ? inviteLink(inv.code) : '';
+
+      document.getElementById('wrap').innerHTML = `
+        <div class="poster">
+          <h2>邀请好友，一起逛渔洲易选</h2>
+          <div class="sub">好友扫码注册，即成为你的下线会员</div>
+          <div class="qr-box" id="qrBox">
+            <div class="placeholder">${blocked ? '暂不可生成邀请码' : '生成中…'}</div>
+          </div>
+          <div class="name">邀请人：${API.escapeHtml(inv.name || '会员')}${inv.memberNumberTail ? '（尾号 ' + API.escapeHtml(inv.memberNumberTail) + '）' : ''}</div>
+          ${giftYuan && !blocked ? `<div class="gift">每邀请一位新会员，可得 ${API.escapeHtml(giftYuan)} 元抵扣券</div>` : ''}
+        </div>
+
+        ${blocked ? `<div class="blocked">${API.escapeHtml(inv.giftBlockedMessage || '你的抵扣券已用完，暂时无法邀请新会员')}</div>` : ''}
+
+        ${!blocked && link ? `
+        <div class="iv-card">
+          <h3>邀请链接（H5 / App）</h3>
+          <div class="link-row">
+            <input id="inviteLink" readonly value="${API.escapeHtml(link)}">
+            <button id="copyLink">复制</button>
+          </div>
+          <div class="hint">好友打开链接注册后会自动绑定你为推荐人；微信内可长按识别上方小程序码。</div>
+        </div>
+
+        <div class="btns">
+          <button class="solid" id="saveQr">保存小程序码</button>
+          <button class="ghost" id="copyAll">复制邀请文案</button>
+        </div>` : ''}
+      `;
+
+      const copyEl = document.getElementById('copyLink');
+      if (copyEl) copyEl.addEventListener('click', () => copy(link, '邀请链接已复制'));
+
+      const saveEl = document.getElementById('saveQr');
+      if (saveEl) saveEl.addEventListener('click', () => {
+        if (!qrDataUrl) { alert('二维码还在生成，请稍后'); return; }
+        const a = document.createElement('a');
+        a.href = qrDataUrl;
+        a.download = '渔洲易选-邀请码.png';
+        a.click();
+      });
+
+      const copyAllEl = document.getElementById('copyAll');
+      if (copyAllEl) copyAllEl.addEventListener('click', () => {
+        copy('我在渔洲易选商城，邀请你一起逛。打开链接注册即可：' + link, '邀请文案已复制');
+      });
+    }
+
+    async function loadQr() {
+      if (!invitation || invitation.giftBlocked) return;
+      try {
+        const qr = await API.MemberAPI.invitationQr();
+        const image = qr.image || {};
+        if (image.base64) {
+          qrDataUrl = 'data:' + (image.mime || 'image/png') + ';base64,' + image.base64;
+          const box = document.getElementById('qrBox');
+          if (box) box.innerHTML = `<img src="${qrDataUrl}" alt="邀请二维码">`;
+        }
+      } catch (err) {
+        const box = document.getElementById('qrBox');
+        if (box) box.innerHTML = `<div class="placeholder">${API.escapeHtml(err.message || '二维码生成失败')}</div>`;
+      }
+    }
+
+    function copy(text, okText) {
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(text).then(() => alert(okText)).catch(() => prompt('请手动复制：', text));
+      } else {
+        prompt('请手动复制：', text);
+      }
+    }
+
+    load();
+  </script>
+</body>
+</html>

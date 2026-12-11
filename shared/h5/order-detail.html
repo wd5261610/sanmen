@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>订单详情</title>
+  <link rel="stylesheet" href="/h5/css/style.css">
+  <style>
+    .od-head { position: sticky; top: 0; z-index: 12; background: #0c4da4; color: #fff; padding: 12px 14px; display: flex; align-items: center; }
+    .od-head .back { width: 36px; font-size: 20px; line-height: 1; }
+    .od-head .title { flex: 1; font-size: 16px; font-weight: 600; text-align: center; margin-right: 36px; }
+
+    .od-status { background: linear-gradient(135deg, #0c4da4, #1e66c7); color: #fff; padding: 20px 16px 26px; }
+    .od-status .s { font-size: 20px; font-weight: 700; }
+    .od-status .d { margin-top: 6px; font-size: 13px; opacity: .9; }
+
+    .od-card { background: #fff; margin: 10px 12px 0; border-radius: 10px; padding: 14px; }
+    .od-card h3 { font-size: 14px; font-weight: 600; color: #333; margin-bottom: 10px; }
+
+    .od-item { display: flex; gap: 10px; padding: 8px 0; }
+    .od-item img { width: 72px; height: 72px; border-radius: 6px; object-fit: cover; background: #f0f0f0; }
+    .od-item .meta { flex: 1; min-width: 0; }
+    .od-item .name { font-size: 14px; color: #222; line-height: 1.4; }
+    .od-item .sku { margin-top: 4px; font-size: 12px; color: #999; }
+    .od-item .price { margin-top: 4px; font-size: 13px; color: #ff360c; font-weight: 600; }
+    .od-item .qty { float: right; font-size: 12px; color: #999; }
+
+    .row { display: flex; justify-content: space-between; font-size: 13px; color: #666; padding: 5px 0; }
+    .row.total { border-top: 1px solid #f2f2f2; margin-top: 6px; padding-top: 10px; font-size: 14px; color: #222; }
+    .row.total b { color: #ff360c; font-size: 18px; }
+
+    .od-actions { position: fixed; left: 0; right: 0; bottom: 60px; background: #fff; border-top: 1px solid #eee; padding: 10px 12px; display: flex; gap: 10px; }
+    .od-actions button { flex: 1; height: 42px; border-radius: 21px; font-size: 15px; }
+    .od-actions .ghost { background: #f2f4f5; color: #333; }
+    .od-actions .primary { background: #df1119; color: #fff; font-weight: 600; }
+    .od-actions .blue { background: #0c4da4; color: #fff; font-weight: 600; }
+
+    .empty { padding: 60px 20px; text-align: center; color: #999; font-size: 14px; }
+    .copy { color: #0c4da4; margin-left: 6px; font-size: 12px; }
+  </style>
+</head>
+<body class="page" style="padding-bottom:120px;">
+  <div class="od-head">
+    <div class="back" onclick="history.back()">‹</div>
+    <div class="title">订单详情</div>
+  </div>
+  <div id="wrap"><div class="empty">加载中…</div></div>
+  <div class="od-actions" id="actions" style="display:none;"></div>
+
+  <script src="/h5/js/api.js"></script>
+  <script>
+    API.renderTabBar();
+
+    const orderId = API.getQuery('id');
+    const STATE = {
+      unpaid: '待付款', shipping: '待发货', receiving: '待收货',
+      completed: '已完成', cancelled: '已取消', refunded: '已退款', refund_pending: '售后处理中'
+    };
+    const TIP = {
+      unpaid: '请尽快完成支付，超时订单会自动关闭',
+      shipping: '商家正在备货，请耐心等待',
+      receiving: '商品已发出，收到后请确认收货',
+      completed: '订单已完成，感谢你的支持',
+      cancelled: '订单已取消',
+      refunded: '订单已退款'
+    };
+    // 可申请售后的状态（与后端 orderAction refund 的口径一致）
+    const REFUNDABLE = ['shipping', 'receiving', 'commenting', 'completed'];
+
+    const money = cents => '¥' + (Number(cents || 0) / 100).toFixed(2);
+    let order = null;
+
+    async function load() {
+      const wrap = document.getElementById('wrap');
+      if (!orderId) { wrap.innerHTML = '<div class="empty">缺少订单号</div>'; return; }
+      try {
+        order = await API.MemberAPI.order(orderId);
+        render();
+      } catch (err) {
+        if (err.code === 401) { location.href = '/h5/login.html?returnTo=' + encodeURIComponent(location.pathname + location.search); return; }
+        wrap.innerHTML = `<div class="empty">加载失败：${API.escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function render() {
+      const items = order.items || [];
+      const stateText = STATE[order.state] || order.state;
+      const total = Number(order.totalCents || 0);
+      const freight = Number(order.freightCents || 0);
+      const goods = total - freight;
+      const discount = Number(order.randomDiscountCents || 0);
+      const paidCash = Number(order.wechatPayment?.amountCents || 0);
+      // 抵扣券按订单支付凭证里的 units 还原；展示时与现金分列，避免把原价当实付。
+      const settlement = order.consumptionPayment || order.wechatPaySnapshot || {};
+      const voucherCents = Math.round((Number(settlement.electronicUnits || 0) + Number(settlement.voucherUnits || 0) + Number(settlement.consumptionUnits || 0) + Number(settlement.walletUnits || 0)) / 100);
+      const hasPaid = Boolean(order.wechatPayment || order.consumptionPayment || order.cashPayment);
+      const appliedVoucherCents = hasPaid ? voucherCents : 0;
+      const appliedDiscount = hasPaid ? discount : 0;
+      const payable = hasPaid ? (paidCash > 0 ? paidCash : Math.max(0, total - appliedDiscount - appliedVoucherCents)) : total;
+      // 新普通商城单：订单金额就是实付，原价/券不再出现在客户订单页。
+      const orderAmountCents = Number.isInteger(order.orderAmountCents) ? Number(order.orderAmountCents) : null;
+      const simple = orderAmountCents !== null;
+      const addr = order.address || {};
+
+      document.getElementById('wrap').innerHTML = `
+        <div class="od-status">
+          <div class="s">${API.escapeHtml(stateText)}</div>
+          <div class="d">${API.escapeHtml(TIP[order.state] || '')}</div>
+        </div>
+
+        <div class="od-card">
+          <h3>商品</h3>
+          ${items.map(it => `
+            <div class="od-item">
+              <img src="${API.escapeHtml(API.toAssetUrl(it.image || ''))}" alt="" onerror="this.style.background='#f0f0f0'">
+              <div class="meta">
+                <div class="name">${API.escapeHtml(it.name || '')}<span class="qty">×${it.quantity || 0}</span></div>
+                <div class="sku">${API.escapeHtml(it.skuName || '常规')}</div>
+                <div class="price">${money(it.unitCents)}</div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="od-card">
+          <h3>金额</h3>
+          ${simple ? `<div class="row total"><span>订单金额</span><span><b>${money(orderAmountCents)}</b></span></div>` : `
+          <div class="row"><span>商品金额</span><span>${money(goods)}</span></div>
+          <div class="row"><span>运费</span><span>${freight ? money(freight) : '¥0.00'}</span></div>
+          ${appliedVoucherCents > 0 ? `<div class="row"><span>抵扣券</span><span style="color:#ff360c;">-${money(appliedVoucherCents)}</span></div>` : ''}
+          ${appliedDiscount > 0 ? `<div class="row"><span>惊喜立减</span><span style="color:#ff360c;">-${money(appliedDiscount)}</span></div>` : ''}
+          <div class="row total"><span>${order.state === 'unpaid' ? '应付' : hasPaid ? '实付' : '未支付'}</span><span><b>${money(payable)}</b></span></div>`}
+        </div>
+
+        ${addr && (addr.name || addr.address) ? `
+        <div class="od-card">
+          <h3>收货信息</h3>
+          <div class="row"><span>${API.escapeHtml(addr.name || '')}</span><span>${API.escapeHtml(addr.phone || '')}</span></div>
+          <div class="row"><span style="color:#555;">${API.escapeHtml(addr.address || '')}</span></div>
+        </div>` : ''}
+
+        ${['shipping', 'receiving', 'completed'].includes(order.state) ? `
+        <div class="od-card">
+          <h3>物流信息</h3>
+          <div class="row"><span>配送方式</span><span>${order.fulfillment === 'pickup' ? '到店自提' : '快递配送'}</span></div>
+          <div id="logisticsBox" style="margin-top:8px;font-size:13px;color:#666;line-height:1.8;">点击下方按钮查看物流轨迹</div>
+          <button id="expressBtn" style="margin-top:10px;width:100%;height:38px;border-radius:19px;background:#f2f5f9;color:#0c4da4;font-size:14px;">查看物流</button>
+        </div>` : ''}
+
+        <div class="od-card">
+          <h3>订单信息</h3>
+          <div class="row"><span>订单号</span><span>${API.escapeHtml(order.id)}<span class="copy" id="copyBtn">复制</span></span></div>
+          <div class="row"><span>下单时间</span><span>${API.escapeHtml(String(order.createdAt || '').replace('T', ' ').slice(0, 19))}</span></div>
+          <div class="row"><span>配送方式</span><span>${order.fulfillment === 'pickup' ? '到店自提' : '快递配送'}</span></div>
+          ${order.fulfillment === 'pickup' && order.pickup ? `<div class="row"><span>自提门店</span><span style="max-width:60%;text-align:right;">${API.escapeHtml(order.pickup.name)}<br>${API.escapeHtml(order.pickup.address)}<br>${API.escapeHtml(order.pickup.phone)}</span></div>` : ''}
+          ${order.note ? `<div class="row"><span>备注</span><span style="max-width:60%;text-align:right;">${API.escapeHtml(order.note)}</span></div>` : ''}
+        </div>
+      `;
+
+      const copyBtn = document.getElementById('copyBtn');
+      if (copyBtn) copyBtn.addEventListener('click', () => {
+        navigator.clipboard?.writeText(order.id).then(() => alert('订单号已复制')).catch(() => {});
+      });
+
+      const expressBtn = document.getElementById('expressBtn');
+      if (expressBtn) expressBtn.addEventListener('click', loadExpress);
+
+      renderActions();
+    }
+
+    async function loadExpress() {
+      const box = document.getElementById('logisticsBox');
+      if (!box) return;
+      box.textContent = '查询中…';
+      try {
+        const data = await API.MemberAPI.express(order.id);
+        const traces = (data && (data.traces || data.list || data.rows)) || (Array.isArray(data) ? data : []);
+        if (!traces.length) { box.innerHTML = '暂无物流轨迹，可能尚未揽收'; return; }
+        box.innerHTML = traces.map(t => {
+          const text = t.context || t.desc || t.text || t.status || '';
+          const time = t.time || t.ftime || t.createdAt || '';
+          return `<div style="padding:6px 0;border-bottom:1px dashed #f0f0f0;"><div>${API.escapeHtml(text)}</div><div style="color:#aaa;font-size:11px;margin-top:2px;">${API.escapeHtml(String(time))}</div></div>`;
+        }).join('');
+      } catch (err) {
+        box.textContent = '物流查询失败：' + err.message;
+      }
+    }
+
+    function renderActions() {
+      const bar = document.getElementById('actions');
+      const btns = [];
+      const refundBtn = `<button class="ghost" data-act="refund">申请售后</button>`;
+      const supportBtn = `<button class="ghost" data-act="support">联系客服</button>`;
+
+      if (order.state === 'unpaid') {
+        btns.push(`<button class="ghost" data-act="cancel">取消订单</button>`);
+        btns.push(`<button class="primary" data-act="pay">去支付</button>`);
+      } else if (order.state === 'shipping') {
+        btns.push(supportBtn, refundBtn);
+      } else if (order.state === 'receiving') {
+        btns.push(refundBtn);
+        btns.push(`<button class="blue" data-act="receive">确认收货</button>`);
+      } else if (order.state === 'completed') {
+        btns.push(refundBtn);
+        btns.push(`<button class="blue" data-act="reorder">再买一单</button>`);
+      } else {
+        btns.push(supportBtn);
+        btns.push(`<button class="blue" data-act="reorder">再买一单</button>`);
+      }
+      bar.innerHTML = btns.join('');
+      bar.style.display = 'flex';
+      bar.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', () => act(b.dataset.act)));
+    }
+
+    async function act(action) {
+      if (action === 'support') { alert('客服电话请见店铺公告，或在「我的 → 联系客服」留言'); return; }
+      if (action === 'reorder') { location.href = order.items?.[0] ? '/h5/product.html?id=' + encodeURIComponent(order.items[0].productId) : '/h5/index.html'; return; }
+      if (action === 'pay') {
+        try {
+          const payData = await API.MemberAPI.h5prepay(order.id, 'wechat');
+          API.startPay(payData);
+        } catch (err) { alert('发起支付失败：' + err.message); }
+        return;
+      }
+      if (action === 'cancel') {
+        if (!confirm('确定取消这个订单？')) return;
+        try { await API.MemberAPI.orderAction(order.id, 'cancel', { updatedAt: order.updatedAt }); alert('订单已取消'); load(); }
+        catch (err) { alert(err.message); }
+        return;
+      }
+      if (action === 'refund') {
+        const reason = prompt('请填写售后原因（如：质量问题 / 尺码不合适 / 发错货）');
+        if (reason === null) return;
+        if (!String(reason).trim()) { alert('请填写售后原因'); return; }
+        if (!confirm('提交退货退款申请？商家会尽快处理。')) return;
+        try {
+          await API.MemberAPI.applyRefund(order.id, { updatedAt: order.updatedAt, afterSaleType: 'refund', reason: String(reason).trim() });
+          alert('售后申请已提交，可在「售后服务」中查看进度');
+          load();
+        } catch (err) {
+          alert('提交失败：' + err.message);
+        }
+        return;
+      }
+      if (action === 'receive') {
+        if (!confirm('确认已收到商品？')) return;
+        try { await API.MemberAPI.orderAction(order.id, 'receive', { updatedAt: order.updatedAt }); alert('已确认收货'); load(); }
+        catch (err) { alert(err.message); }
+      }
+    }
+
+    load();
+  </script>
+</body>
+</html>

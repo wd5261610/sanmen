@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>线下门店</title>
+  <link rel="stylesheet" href="/h5/css/style.css">
+  <style>
+    .store-hero { background: linear-gradient(160deg, #0c4da4 0%, #1e66c7 70%, #2f74cf 100%); color: #fff; padding: 14px 14px 26px; }
+    .store-hero .search-box { margin-bottom: 18px; }
+    .store-hero .eyebrow { font-size: 12px; opacity: .85; }
+    .store-hero h1 { margin-top: 8px; font-size: 26px; font-weight: 700; line-height: 1.35; white-space: pre-line; }
+    .store-hero .tag { display: inline-block; margin-top: 12px; font-size: 12px; padding: 4px 10px; border: 1px solid rgba(255,255,255,.55); border-radius: 4px; }
+
+    .store-panel { margin: -14px 12px 0; background: #fff; border-radius: 12px; padding: 14px; box-shadow: 0 4px 16px rgba(12,77,164,.08); }
+    .store-panel-head { display: flex; align-items: flex-start; justify-content: space-between; }
+    .store-panel-head .title { font-size: 15px; font-weight: 600; }
+    .store-panel-head .sub { margin-top: 4px; font-size: 12px; color: #999; }
+    .relocate { font-size: 13px; color: #0c4da4; flex-shrink: 0; }
+
+    .chips { display: flex; gap: 8px; overflow-x: auto; padding: 12px 12px 0; -webkit-overflow-scrolling: touch; }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip { flex-shrink: 0; font-size: 13px; padding: 6px 14px; border-radius: 16px; background: #fff; color: #666; border: 1px solid #ececec; }
+    .chip.active { background: #0c4da4; color: #fff; border-color: #0c4da4; }
+
+    .list-head { display: flex; align-items: baseline; justify-content: space-between; padding: 16px 14px 8px; }
+    .list-head .title { font-size: 16px; font-weight: 600; }
+    .list-head .sort { font-size: 12px; color: #999; }
+
+    .store-item { margin: 0 12px 12px; background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,.05); }
+    .store-cover { width: 100%; height: 150px; object-fit: cover; background: #eef2f7; display: block; }
+    .store-body { padding: 12px 14px 14px; }
+    .store-name { font-size: 16px; font-weight: 600; color: #222; }
+    .store-meta { margin-top: 6px; font-size: 12px; color: #8a8a8a; line-height: 1.6; }
+    .store-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .store-tags span { font-size: 11px; color: #0c4da4; background: #eef4fd; border-radius: 3px; padding: 2px 7px; }
+    .store-distance { margin-top: 8px; font-size: 12px; color: #0c4da4; }
+    .store-actions { display: flex; gap: 8px; margin-top: 12px; }
+    .store-actions a { flex: 1; text-align: center; font-size: 13px; padding: 9px 0; border-radius: 18px; }
+    .store-actions .ghost { background: #f2f5f9; color: #0c4da4; }
+    .store-actions .solid { background: #0c4da4; color: #fff; }
+    .empty-wrap { padding: 60px 20px; text-align: center; color: #999; font-size: 14px; }
+  </style>
+</head>
+<body class="page">
+  <div class="store-hero">
+    <div class="search-box">
+      <div class="search-symbol"></div>
+      <input class="search-input" id="keyword" placeholder="搜索门店 / 商品 / 套餐" maxlength="80">
+      <button class="search-button" id="searchBtn">搜索</button>
+    </div>
+    <div class="eyebrow">渔洲易选 · 线下门店</div>
+    <h1>线下门店，&#10;到店自提。</h1>
+    <div class="tag">先选门店，再挑商品</div>
+  </div>
+
+  <div class="store-panel">
+    <div class="store-panel-head">
+      <div>
+        <div class="title">附近门店</div>
+        <div class="sub" id="panelSub">已按距离由近到远推荐</div>
+      </div>
+      <div class="relocate" id="relocate">重新定位</div>
+    </div>
+  </div>
+
+  <div class="chips" id="chips"></div>
+
+  <div class="list-head">
+    <div class="title">离你最近的门店</div>
+    <div class="sort">按直线距离排序</div>
+  </div>
+
+  <div id="listWrap"><div class="empty-wrap">加载中…</div></div>
+
+  <script src="/h5/js/api.js"></script>
+  <script>
+    API.renderTabBar();
+    API.RefAPI.capture();
+
+    let stores = [];
+    let activeCategory = '全部';
+
+    const listWrap = document.getElementById('listWrap');
+    const chipsEl = document.getElementById('chips');
+
+    function distanceText(s) {
+      // 后端没有实时距离时，用门店自身保存的参考距离；都没有就不显示
+      const d = Number(s.distance);
+      return Number.isFinite(d) && d > 0 ? '距你约 ' + d.toFixed(1) + ' 公里' : '';
+    }
+
+    function renderChips() {
+      const cats = ['全部'];
+      stores.forEach(s => { const c = String(s.category || '').trim(); if (c && !cats.includes(c)) cats.push(c); });
+      chipsEl.innerHTML = cats.map(c =>
+        `<div class="chip ${c === activeCategory ? 'active' : ''}" data-cat="${API.escapeHtml(c)}">${API.escapeHtml(c)}</div>`
+      ).join('');
+      chipsEl.querySelectorAll('.chip').forEach(el => {
+        el.addEventListener('click', () => { activeCategory = el.dataset.cat; renderChips(); renderList(); });
+      });
+    }
+
+    function renderList() {
+      const list = activeCategory === '全部' ? stores : stores.filter(s => String(s.category || '') === activeCategory);
+      if (!list.length) {
+        listWrap.innerHTML = '<div class="empty-wrap">暂无门店数据</div>';
+        return;
+      }
+      listWrap.innerHTML = list.map(s => {
+        const cover = API.toAssetUrl(s.coverImage || s.image || '');
+        const tags = Array.isArray(s.productNames) ? s.productNames.slice(0, 3) : [];
+        const dist = distanceText(s);
+        return `<div class="store-item">
+          <img class="store-cover" src="${API.escapeHtml(cover)}" alt="" onerror="this.style.background='#eef2f7'">
+          <div class="store-body">
+            <div class="store-name">${API.escapeHtml(s.name || '门店')}</div>
+            <div class="store-meta">${API.escapeHtml(s.city || '')}${s.address ? ' · ' + API.escapeHtml(s.address) : ''}</div>
+            ${tags.length ? `<div class="store-tags">${tags.map(t => `<span>${API.escapeHtml(t)}</span>`).join('')}</div>` : ''}
+            ${dist ? `<div class="store-distance">${dist}</div>` : ''}
+            <div class="store-actions">
+              <a class="ghost" href="tel:${API.escapeHtml(s.phone || '')}">电话咨询</a>
+              <a class="solid" href="/h5/offline-detail.html?id=${encodeURIComponent(s.id)}">查看门店</a>
+            </div>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    async function load() {
+      try {
+        const data = await API.ShopAPI.stores();
+        stores = Array.isArray(data) ? data : (data.stores || []);
+        if (!stores.length) {
+          listWrap.innerHTML = '<div class="empty-wrap">暂无门店数据</div>';
+          return;
+        }
+        renderChips();
+        renderList();
+      } catch (err) {
+        listWrap.innerHTML = `<div class="empty-wrap">加载失败：${API.escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    document.getElementById('searchBtn').addEventListener('click', () => {
+      const kw = document.getElementById('keyword').value.trim();
+      if (kw) location.href = '/h5/discover.html?kw=' + encodeURIComponent(kw);
+    });
+    document.getElementById('relocate').addEventListener('click', () => {
+      if (!navigator.geolocation) { alert('当前浏览器不支持定位'); return; }
+      navigator.geolocation.getCurrentPosition(
+        () => { document.getElementById('panelSub').textContent = '已获取定位，按距离推荐'; },
+        () => { document.getElementById('panelSub').textContent = '定位未开启，按默认顺序推荐'; },
+        { timeout: 6000 }
+      );
+    });
+
+    load();
+  </script>
+</body>
+</html>
