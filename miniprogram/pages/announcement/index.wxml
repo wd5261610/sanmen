@@ -1,0 +1,20 @@
+<view class="design-page">
+  <view class="design-header" style="padding-top:{{statusBarHeight}}px">
+    <view class="design-nav" style="height:{{navigationHeight}}px">
+      <button class="design-back" bindtap="onBack" aria-label="返回">‹</button>
+      <text>{{title}}</text>
+    </view>
+  </view>
+  <view style="height:{{statusBarHeight + navigationHeight}}px"></view>
+
+  <text wx:if="{{loading}}" class="design-loading">正在读取公告…</text>
+  <view wx:elif="{{error}}" class="design-error"><text>{{error}}</text><button bindtap="onRetry">重试</button></view>
+  <text wx:elif="{{!notices.length}}" class="design-loading">{{empty}}</text>
+  <view wx:else class="notice-list">
+    <view wx:for="{{notices}}" wx:key="id" class="notice-card">
+      <text class="notice-title">{{item.title}}</text>
+      <text wx:if="{{item.publishedAt}}" class="notice-date">发布于 {{item.publishedAt}}</text>
+      <text class="notice-content">{{item.content}}</text>
+    </view>
+  </view>
+</view>

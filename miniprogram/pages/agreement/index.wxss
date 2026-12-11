@@ -1,0 +1,6 @@
+.agreement-body { padding: 24rpx 32rpx 80rpx; background: #ffffff; }
+.agreement-updated { display: block; font-size: 24rpx; color: #8a8a99; padding-bottom: 8rpx; }
+.agreement-section { padding-top: 32rpx; }
+.agreement-heading { display: block; font-size: 30rpx; font-weight: 600; color: #17202a; padding-bottom: 12rpx; }
+.agreement-paragraph { display: block; font-size: 27rpx; line-height: 1.75; color: #3d4753; padding-bottom: 12rpx; }
+.agreement-tail { display: block; font-size: 25rpx; color: #8a8a99; padding-top: 40rpx; line-height: 1.6; }

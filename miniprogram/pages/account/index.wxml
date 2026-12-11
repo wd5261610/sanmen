@@ -1,0 +1,191 @@
+<view class="page account-page">
+  <view class="account-topbar {{compact ? 'compact' : ''}}" style="height: {{compactHeaderHeight}}px;">
+    <button wx:if="{{compact}}" class="account-compact-profile" style="top: {{statusBarHeight}}px;" bindtap="onProfile" aria-label="会员资料">
+      <image class="account-compact-avatar" src="{{avatarPath || '/assets/account-avatar.png'}}" mode="aspectFill" />
+      <text class="account-compact-name">{{profile.name}}</text>
+    </button>
+    <view class="account-top-actions" style="top: {{statusBarHeight + navigationHeight}}px;">
+      <button class="account-top-action" bindtap="onMessages" aria-label="消息"><text>消息</text><image src="/assets/account-message.png" mode="aspectFit" /></button>
+      <button class="account-top-action" bindtap="onSettings" aria-label="设置"><text>设置</text><image src="/assets/account-settings.png" mode="aspectFit" /></button>
+    </view>
+  </view>
+  <view class="account-hero" style="height: {{heroHeight}}px;">
+    <view class="account-hero-waves"></view>
+    <image class="account-hero-wave-strip" src="/assets/account-hero-wave-strip.png" mode="scaleToFill" />
+    <view style="height: {{statusBarHeight + navigationHeight}}px;"></view>
+    <view class="account-profile-row">
+      <button class="account-avatar-button" bindtap="onProfile" aria-label="会员资料"><image class="account-avatar" src="{{avatarPath || '/assets/account-avatar.png'}}" mode="aspectFill" /></button>
+      <view class="account-profile-info">
+        <button class="account-profile-name" bindtap="onNickname" aria-label="选择微信昵称">{{profile.name}}</button>
+        <button class="account-member-id" bindtap="onCopyId" aria-label="复制会员ID"><text>会员ID：{{profile.memberId}}</text><text wx:if="{{profile.merchantBadge}}" class="account-merchant-badge">{{profile.merchantBadge}}</text><image class="account-copy-icon" src="/assets/account-copy.png" mode="aspectFit" /></button>
+        <view class="account-level"><image src="/assets/account-level.png" mode="aspectFit" /><text>{{profile.level}}</text></view>
+      </view>
+      <button class="account-current-mall" bindtap="onMall" aria-label="当前登录：渔洲易选"><text>当前登录：{{profile.mall}}</text><image src="/assets/account-mall-user.png" mode="aspectFit" /></button>
+    </view>
+  </view>
+
+  <view class="account-content">
+    <text wx:if="{{connectionError}}" class="connection-note">{{connectionError}}</text>
+    <text wx:if="{{gateNeedInvite && !connectionError}}" class="connection-note">会员身份待完善：完成会员登记后即可下单购买，如需帮助可联系客服。</text>
+    <view class="account-panel account-summary">
+      <view class="account-summary-header">
+        <button class="account-overview-link" bindtap="onOverview" aria-label="账户总览"><text>账户总览</text><view class="account-chevron"></view></button>
+        <button class="account-mall-summary" bindtap="onOverview" aria-label="渔洲易选账户"><text>{{profile.mall}}</text><image src="/assets/account-mall-document.png" mode="aspectFit" /></button>
+      </view>
+      <view class="account-balance-grid">
+        <button wx:for="{{balances}}" wx:key="id" class="account-balance-cell" data-id="{{item.id}}" bindtap="onBalance" aria-label="{{item.label}}，{{item.value}}">
+          <view class="account-balance-value"><text>{{item.value}}</text></view>
+          <text class="account-balance-label">{{item.label}}</text>
+          <view wx:if="{{index % 2 === 0}}" class="account-balance-divider"></view>
+        </button>
+        <view wx:if="{{showCertificate}}" class="account-subscription-certificate" aria-label="认购凭证：{{subscriptionCertificate}}"><text class="account-certificate-label">认购凭证：</text><text class="account-certificate-value">{{subscriptionCertificate}}</text></view>
+      </view>
+    </view>
+
+    <view wx:if="{{localTestSwitchAvailable}}" class="account-panel account-local-test-entry"><button bindtap="onOpenLocalTests" disabled="{{memberLoading}}">本地拼团测试 · 切换会员 ›</button></view>
+    <view wx:if="{{hasOfflineMerchant}}" class="account-panel account-offline-links"><button bindtap="onOfflineMerchant">我的门店 · 经营数据 ›</button></view>
+    <view class="account-panel account-orders">
+      <view class="account-orders-header">
+        <button bindtap="onOrders" class="account-orders-title">我的订单</button>
+        <button class="account-all-orders" bindtap="onOrders" aria-label="全部订单"><text>全部订单</text><view class="account-chevron"></view></button>
+      </view>
+      <view class="account-order-list">
+        <button wx:for="{{orderStates}}" wx:key="id" class="account-order-item" data-id="{{item.id}}" bindtap="onOrderState" aria-label="{{item.name}}">
+          <view class="account-order-icon-wrap"><image class="account-order-icon" src="{{item.image}}" mode="aspectFit" /><text wx:if="{{item.count}}" class="account-order-badge">{{item.count}}</text></view>
+          <text class="account-order-label">{{item.name}}</text>
+        </button>
+      </view>
+    </view>
+
+    <view class="account-panel account-activity">
+      <view class="account-activity-header">
+        <image class="account-activity-gift" src="/assets/account-activity-gift.png" mode="aspectFit" />
+        <view class="account-activity-intro"><text class="account-activity-name">渔家欢</text><text class="account-activity-subtitle">{{activitySubtitle || '正在读取活动信息'}}</text></view>
+        <button class="account-activity-info" bindtap="onActivityInfo">活动说明<view class="account-white-chevron"></view></button>
+      </view>
+      <view class="account-activity-stats">
+        <button wx:for="{{activityStats}}" wx:key="id" class="account-activity-stat" data-id="{{item.id}}" bindtap="onActivityStat" aria-label="渔家欢：{{item.name}}">
+          <text class="account-activity-number">{{item.value}}</text><text class="account-activity-stat-label">{{item.name}}</text>
+        </button>
+      </view>
+      <view class="account-activity-notice"><text class="account-warning">⚠</text><text>自愿参与 · 商品促销抽奖活动</text></view>
+      <button class="account-participate" bindtap="onParticipate">立即参加<view class="account-white-chevron"></view></button>
+      <text class="account-activity-date">活动时间：{{activityDate}}</text>
+    </view>
+
+    <view class="account-panel account-promotions">
+      <text class="account-section-heading">邀请好友</text>
+      <view class="account-service-grid account-promotion-grid">
+        <button wx:for="{{promotions}}" wx:key="id" class="account-service-item" data-id="{{item.id}}" bindtap="onService" aria-label="{{item.name}}"><image class="account-promotion-icon" src="{{item.image}}" mode="aspectFit" /><text class="account-service-label">{{item.name}}</text></button>
+      </view>
+    </view>
+    <view class="account-panel account-merchants">
+      <text class="account-section-heading">直营门店</text>
+      <view class="account-service-grid account-merchant-grid">
+        <button wx:for="{{merchantServices}}" wx:key="id" class="account-service-item" data-id="{{item.id}}" bindtap="onService" aria-label="{{item.name}}"><image class="account-service-icon" src="{{item.image}}" mode="aspectFit" /><text class="account-service-label">{{item.name}}</text></button>
+      </view>
+    </view>
+    <view wx:if="{{pickupServices.length}}" class="account-panel account-merchants">
+      <text class="account-section-heading">门店核销</text>
+      <view class="account-service-grid account-merchant-grid">
+        <button wx:for="{{pickupServices}}" wx:key="id" class="account-service-item" data-id="{{item.id}}" bindtap="onService" aria-label="{{item.name}}"><image class="account-service-icon" src="{{item.image}}" mode="aspectFit" /><text class="account-service-label">{{item.name}}</text></button>
+      </view>
+    </view>
+    <view class="account-panel account-more">
+      <text class="account-section-heading">更多服务</text>
+      <view class="account-service-grid account-more-grid">
+        <button wx:for="{{moreServices}}" wx:key="id" class="account-service-item" data-id="{{item.id}}" bindtap="onService" aria-label="{{item.name}}"><image class="account-service-icon" src="{{item.image}}" mode="aspectFit" /><text class="account-service-label">{{item.name}}</text></button>
+      </view>
+    </view>
+  </view>
+<view wx:if="{{activityOverlay}}" class="activity-overlay" catchtouchmove="onIgnore">
+  <view class="activity-mask" style="top:{{compactHeaderHeight}}px;"></view>
+  <view class="activity-dialog" role="dialog" aria-label="{{activityNotice.title}}">
+    <button class="activity-close" bindtap="onCloseActivity" aria-label="关闭活动说明"><image src="/assets/activity-close.png" mode="aspectFit" /></button>
+    <text class="activity-dialog-title">{{activityNotice.title}}</text>
+    <view class="activity-dialog-divider"></view>
+    <scroll-view scroll-y="{{true}}" class="activity-dialog-scroll">
+      <view class="activity-rules">
+        <view wx:for="{{activityNotice.rules}}" wx:key="id" class="activity-rule">
+          <image class="activity-rule-marker" src="{{item.icon}}" mode="aspectFit" />
+          <view class="activity-rule-copy"><text class="activity-rule-label">{{item.label}}</text><text>{{item.body}}</text></view>
+        </view>
+      </view>
+      <view class="activity-special-note"><text class="activity-special-title">{{activityNotice.noteTitle}}</text><text class="activity-special-copy">{{activityNotice.note}}</text></view>
+      <view class="activity-notice-date"><text class="activity-date-label">活动时间：</text><text>{{activityNotice.date}}</text></view>
+    </scroll-view>
+    <button class="activity-understood" bindtap="onCloseActivity">我已了解</button>
+  </view>
+</view></view>
+<view wx:if="{{localTestOpen}}" class="account-local-test-mask" bindtap="onCloseLocalTests" catchtouchmove="onIgnore">
+  <view class="account-local-test-dialog" role="dialog" aria-label="切换本地测试会员" catchtap="onIgnore">
+    <view class="account-local-test-heading"><text>切换本地测试会员</text><button bindtap="onCloseLocalTests" disabled="{{localTestSwitching}}" aria-label="关闭测试会员">×</button></view>
+    <text class="account-local-test-note">切换后进入“立即参加”，由你确认支付。每个会员在同一团只参加一次。</text>
+    <text wx:if="{{localTestLoading}}" class="account-local-test-note">正在读取账户…</text>
+    <scroll-view scroll-y="{{true}}" class="account-local-test-list">
+      <button wx:for="{{localTestMembers}}" wx:key="id" class="account-local-test-row {{localTestCurrentId === item.id ? 'selected' : ''}}" data-id="{{item.id}}" bindtap="onSelectLocalTest" disabled="{{localTestSwitching}}">
+        <view class="account-local-test-name"><text>{{item.name}}</text><text wx:if="{{localTestCurrentId === item.id}}" class="account-local-test-current">当前</text></view>
+        <text class="account-local-test-id">{{item.memberId}}</text>
+        <view class="account-local-test-balances"><text>抵扣券 {{item.electronic}}</text><text>消费券 {{item.consumption}}</text></view>
+      </button>
+    </scroll-view>
+    <text wx:if="{{localTestSwitching}}" class="account-local-test-note">正在切换，请稍候…</text>
+    <button class="account-local-test-close" bindtap="onCloseLocalTests" disabled="{{localTestSwitching}}">关闭</button>
+  </view>
+</view>
+<view wx:if="{{shareOpen}}" class="share-mask" bindtap="onCloseShare" catchtouchmove="onIgnore">
+  <view wx:if="{{sharePoster}}" class="share-poster" role="dialog" aria-label="邀请海报" catchtap="onIgnore">
+    <image wx:if="{{posterFile}}" class="share-export-image" src="{{posterFile}}" mode="aspectFit" show-menu-by-longpress="{{true}}"/>
+    <block wx:else>
+    <image class="share-waves" src="/assets/share-waves.png" mode="aspectFit"/>
+    <view class="share-brand">
+      <image class="share-brand-image" src="/assets/brand-yuzhou.png" mode="aspectFit"/>
+      <text class="share-brand-title">渔洲易选</text>
+    </view>
+    <text class="share-name">{{shareName || (memberLoading ? '正在读取会员…' : '会员信息未连接')}}</text>
+    <text class="share-invitation">邀请您加入<text class="share-blue">渔洲易选会员</text></text>
+    <image wx:if="{{shareQrPath}}" class="share-qr" src="{{shareQrPath}}" mode="aspectFit" aria-label="本人专属微信邀请小程序码"/>
+    <text wx:else class="share-code-status">{{posterLoading ? '正在生成微信小程序码…' : shareError || '邀请小程序码尚未就绪'}}<button wx:if="{{shareError}}" bindtap="onPoster">重试生成</button></text>
+    <text wx:if="{{giftShort === false}}" class="share-reward">新会员注册即得 {{giftText}} 抵扣券</text>
+    <text class="share-tip">仅新会员首次注册可绑定</text>
+    </block>
+  </view>
+  <view class="share-sheet" role="dialog" aria-label="分享好友" catchtap="onIgnore">
+    <view class="share-sheet-head">
+      <text class="share-title">分享到</text>
+    </view>
+    <view wx:if="{{!sharePoster}}" class="share-gift-note">
+      <text wx:if="{{giftBlocked}}" class="share-gift-main">邀请暂不可用</text>
+      <text wx:else class="share-gift-main">每邀请 1 位新会员，送出 {{giftText}} 抵扣券</text>
+      <text class="share-gift-sub">从你的抵扣券账户扣除 · 分享码长期有效，可反复使用</text>
+      <text wx:if="{{giftBlocked}}" class="share-gift-warn">{{giftBlockedText}}</text>
+      <text wx:elif="{{giftShort}}" class="share-gift-warn">你的抵扣券可用 {{giftAvailableText}}，不足 {{giftText}}；此时分享，新会员无法完成邀请注册</text>
+    </view>
+    <view wx:if="{{sharePoster && posterError}}" class="share-gift-note">
+      <text class="share-gift-warn">{{posterError}}</text>
+      <text class="share-gift-sub">也可以直接点「微信好友」发送邀请，新会员照样能注册领券</text>
+    </view>
+    <view class="share-options">
+      <button wx:if="{{!sharePoster}}" class="share-action" bindtap="onPoster" disabled="{{giftBlocked}}" aria-label="生成海报"><view class="share-icon-slot"><image class="share-icon" src="/assets/share-poster-icon.png" mode="aspectFit"/></view><text>生成海报</text></button>
+      <button wx:if="{{sharePoster}}" class="share-action" bindtap="onSavePoster" aria-label="保存海报" disabled="{{savingPoster || posterLoading}}"><view class="share-icon-slot"><image class="share-icon" src="/assets/share-poster-icon.png" mode="aspectFit"/></view><text>{{savingPoster ? '正在保存' : (posterLoading ? '生成中' : (posterError ? '重试并保存' : '保存海报'))}}</text></button>
+      <button wx:if="{{invitation}}" class="share-action" open-type="share" bindtap="onShareLink" disabled="{{giftBlocked}}" aria-label="微信好友"><view class="share-icon-slot"><image class="share-icon" src="/assets/share-link-icon.png" mode="aspectFit"/></view><text>微信好友</text></button>
+      <button wx:else class="share-action" bindtap="onShareLink" aria-label="微信好友"><view class="share-icon-slot"><image class="share-icon" src="/assets/share-link-icon.png" mode="aspectFit"/></view><text>微信好友</text></button>
+      <button wx:if="{{sharePoster}}" class="share-action" bindtap="onHidePoster" aria-label="关闭海报"><view class="share-icon-slot"><image class="share-icon" src="/assets/share-close-icon.png" mode="aspectFit"/></view><text>关闭海报</text></button>
+    </view>
+    <button class="share-cancel" bindtap="onCloseShare">取消</button>
+  </view>
+</view>
+<canvas type="2d" id="invitePoster" canvas-id="invitePoster" class="invite-poster-canvas" aria-hidden="true"/>
+
+<view wx:if="{{nicknameOpen}}" class="nickname-backdrop" catchtap="onIgnore">
+  <view class="nickname-dialog" role="dialog" aria-label="使用微信昵称">
+    <text class="nickname-title">使用微信昵称</text>
+    <text class="nickname-copy">点一下框里的微信昵称即可完成设置，以后登录直接显示。</text>
+    <text wx:if="{{nicknameLoading}}" class="nickname-copy">正在读取会员资料…</text>
+    <input wx:else type="nickname" name="wechatNickname" value="{{nicknameDraft}}" focus="{{nicknameFocus}}" placeholder="点击选择微信昵称" maxlength="60" aria-label="微信昵称" bindinput="onNicknameInput" bindchange="onNicknameInput" bindblur="onNicknameBlur" bindconfirm="onNicknameConfirm" bindnicknamereview="onNicknameReview" disabled="{{nicknameSaving || nicknameReviewing || !nicknameReady}}"/>
+    <text wx:if="{{nicknameReviewing}}" class="nickname-copy">微信正在检测昵称…</text>
+    <text wx:if="{{nicknameError}}" class="nickname-error">{{nicknameError}}</text>
+    <text wx:if="{{nicknameSaving}}" class="nickname-copy">正在保存微信昵称…</text>
+    <button class="nickname-cancel" bindtouchstart="onCloseNickname" bindtap="onCloseNickname" disabled="{{nicknameSaving}}">暂不设置</button>
+  </view>
+</view>

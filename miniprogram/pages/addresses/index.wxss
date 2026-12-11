@@ -1,0 +1,2 @@
+@import "../../styles/design.wxss";
+.address-detail{align-items:flex-start;min-height:178rpx;}.smart-row{margin-top:26rpx;min-height:178rpx;}.default-row{margin-top:26rpx;}.address-detail textarea,.smart-row textarea{height:120rpx;}

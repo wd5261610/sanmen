@@ -1,0 +1,17 @@
+<view class="design-page">
+  <view class="design-header" style="padding-top:{{statusBarHeight}}px">
+    <view class="design-nav" style="height:{{navigationHeight}}px">
+      <button class="design-back" bindtap="onBack" aria-label="返回">‹</button>
+      <text>{{title}}</text>
+    </view>
+  </view>
+  <view style="height:{{statusBarHeight + navigationHeight}}px"></view>
+  <view class="agreement-body">
+    <text class="agreement-updated">更新日期：{{updatedAt}}</text>
+    <view wx:for="{{sections}}" wx:key="heading" class="agreement-section">
+      <text class="agreement-heading">{{item.heading}}</text>
+      <text wx:for="{{item.paragraphs}}" wx:for-item="paragraph" wx:key="*this" class="agreement-paragraph">{{paragraph}}</text>
+    </view>
+    <text class="agreement-tail">如对本内容有疑问，可通过「我的 - 提交反馈」与我们联系。</text>
+  </view>
+</view>

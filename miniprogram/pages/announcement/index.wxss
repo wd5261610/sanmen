@@ -1,0 +1,7 @@
+@import "../../styles/design.wxss";
+
+.notice-list { padding: 20rpx 0 calc(40rpx + env(safe-area-inset-bottom)); }
+.notice-card { margin: 0 24rpx 20rpx; padding: 28rpx 26rpx 32rpx; border-radius: 14rpx; background: #ffffff; }
+.notice-title { display: block; font-size: 32rpx; font-weight: 600; line-height: 1.5; color: #17202a; }
+.notice-date { display: block; margin-top: 10rpx; font-size: 23rpx; color: #9aa3ad; }
+.notice-content { display: block; margin-top: 18rpx; font-size: 27rpx; line-height: 1.8; color: #3d4753; white-space: pre-wrap; word-break: break-word; }

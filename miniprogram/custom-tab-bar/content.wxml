@@ -1,0 +1,7 @@
+<view wx:if="{{!hidden}}" class="tab-bar">
+  <button wx:for="{{items}}" wx:key="text" class="tab-item {{selected === index ? 'active' : ''}} {{index === 2 ? 'store-tab' : ''}}" data-index="{{index}}" bindtap="switchTab" aria-label="{{item.text}}">
+    <view wx:if="{{index === 2}}" class="store-badge"><image class="store-logo" src="{{selected === index ? (item.selectedIcon || item.icon) : item.icon}}" mode="widthFix" /></view>
+    <image wx:else class="tab-icon {{index === 0 ? 'home-icon' : ''}}" src="{{selected === index ? (item.selectedIcon || item.icon) : item.icon}}" mode="aspectFit" />
+    <text class="tab-label">{{item.text}}</text>
+  </button>
+</view>

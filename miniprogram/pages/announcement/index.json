@@ -1,0 +1,7 @@
+{
+  "navigationStyle": "custom",
+  "navigationBarTitleText": "今日公告",
+  "navigationBarTextStyle": "black",
+  "navigationBarBackgroundColor": "#f7f7f7",
+  "usingComponents": {}
+}

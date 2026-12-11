@@ -1,0 +1,8 @@
+.tab-bar { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; height: calc(118rpx + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); display: flex; background: #fafafa; }
+.tab-item { position: relative; width: 20%; height: 118rpx; padding-top: 17rpx; display: flex; flex-direction: column; align-items: center; color: #999; background: transparent; font-size: 26rpx; line-height: 1; overflow: visible; }
+.tab-item::after { border: 0; }
+.tab-item.active { color: #0c4da4; }
+.tab-icon { width: 58rpx; height: 56rpx; margin-bottom: 7rpx; }
+.tab-label { display: block; white-space: nowrap; line-height: 29rpx; }
+.store-badge { width: 104rpx; height: 56rpx; margin-bottom: 7rpx; display: flex; align-items: flex-end; justify-content: center; flex-shrink: 0; }
+.store-logo { width: 104rpx; height: auto; display: block; flex-shrink: 0; }
