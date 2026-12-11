@@ -1,0 +1,51 @@
+page { background: #f3f3f3; color: #252525; font-family: "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 28rpx; }
+/* 品牌强调色：全站只有这两个变量在变，版式与其余样式完全共用。
+   默认橙色（好物优选/自营专区），易货专区页面根节点加 .barter-theme 换成蓝色。 */
+page { --brand: #ff6000; --brand-soft: #fffafa; }
+.barter-theme { --brand: #0c4da4; --brand-soft: #f2f6fd; }
+view, text, button, input, image { box-sizing: border-box; }
+button { padding: 0; margin: 0; border: 0; border-radius: 0; background: transparent; font-size: inherit; line-height: inherit; color: inherit; }
+button::after { border: 0; }
+image { display: block; }
+.page { min-height: 100vh; padding-bottom: calc(142rpx + env(safe-area-inset-bottom)); }
+.section-page { padding: 32rpx 24rpx calc(156rpx + env(safe-area-inset-bottom)); }
+.page-title { display: block; font-size: 40rpx; font-weight: 600; color: #0c4da4; margin: 12rpx 0; }
+.page-description { display: block; line-height: 1.8; color: #7a858e; font-size: 25rpx; margin-bottom: 28rpx; }
+.surface { background: #fff; border-radius: 18rpx; padding: 30rpx; margin-bottom: 24rpx; }
+.surface-title { display: block; font-size: 30rpx; font-weight: 600; margin-bottom: 18rpx; }
+.body-copy { display: block; font-size: 27rpx; line-height: 1.9; color: #606b75; }
+.primary-button { background: #0c4da4; color: white; border-radius: 12rpx; padding: 22rpx 32rpx; text-align: center; margin-top: 24rpx; }
+.demo-note { display: block; text-align: center; line-height: 1.7; color: #929ba3; font-size: 27rpx; margin-top: 32rpx; }
+.product-grid { display: flex; flex-wrap: wrap; margin: 0 -8rpx; }
+.product-card { width: calc(50% - 16rpx); margin: 0 8rpx 20rpx; padding: 16rpx; border-radius: 16rpx; background: white; text-align: left; }
+.product-photo { width: 100%; height: 228rpx; border-radius: 10rpx; object-fit: cover; }
+.product-name { display: block; margin-top: 16rpx; font-size: 29rpx; font-weight: 600; }
+.product-description { display: block; font-size: 27rpx; color: #8a949d; margin-top: 8rpx; }
+.product-price { display: block; color: #0c4da4; font-size: 27rpx; margin-top: 16rpx; }
+.empty-state { padding: 100rpx 24rpx; text-align: center; background: white; border-radius: 18rpx; }
+.empty-title { display: block; font-size: 32rpx; margin-bottom: 18rpx; }
+.empty-description { display: block; color: #8a949d; font-size: 25rpx; line-height: 1.8; }
+.category-chips { display: flex; flex-wrap: wrap; margin: 16rpx -6rpx 24rpx; }
+.category-chip { padding: 14rpx 22rpx; margin: 6rpx; background: #fff; color: #687c8e; border-radius: 30rpx; font-size: 28rpx; }
+.category-chip.active { background: #0c4da4; color: white; }
+/* Backend connection feedback and database-backed store cards. */
+.connection-note { display: block; font-size: 27rpx; color: #9f7b34; background: #fff8e9; padding: 18rpx 22rpx; border-radius: 8rpx; margin: 12rpx 0; line-height: 1.7; }
+.local-store-card { display: flex; align-items: center; gap: 22rpx; width: 100%; background: #fff; border-radius: 12rpx; padding: 24rpx; margin: 18rpx 0; text-align: left; }
+.local-store-image { width: 140rpx; height: 140rpx; border-radius: 10rpx; flex-shrink: 0; }
+.local-store-content { display: flex; flex-direction: column; font-size: 27rpx; color: #8b929b; gap: 10rpx; }
+.local-store-name { color: #303c4b; font-size: 29rpx; font-weight: 600; }
+/* 横幅视频自定义控件（utils/video-controls.js）：透明点击层 + 默认隐藏的两个圆钮 */
+.banner-stage { position: relative; width: 100%; height: 279rpx; overflow: hidden; }
+.banner-video { display: block; width: 100%; height: 100%; }
+.banner-hit { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 2; }
+.banner-controls { position: absolute; left: 22rpx; bottom: 20rpx; z-index: 3; display: flex; align-items: center; gap: 16rpx; }
+.banner-btn { position: relative; display: flex; align-items: center; justify-content: center; width: 68rpx; height: 68rpx; border-radius: 50%; background: rgba(0, 0, 0, 0.42); }
+.banner-ico-play { width: 0; height: 0; margin-left: 6rpx; border-left: 22rpx solid #fff; border-top: 13rpx solid transparent; border-bottom: 13rpx solid transparent; }
+.banner-ico-pause { display: flex; }
+.banner-ico-pause .bar { width: 8rpx; height: 26rpx; border-radius: 2rpx; background: #fff; }
+.banner-ico-pause .bar + .bar { margin-left: 8rpx; }
+.banner-ico-speaker { position: relative; width: 24rpx; height: 24rpx; }
+.banner-ico-speaker::before { content: ""; position: absolute; left: 0; top: 8rpx; width: 7rpx; height: 9rpx; border-radius: 1rpx; background: #fff; }
+.banner-ico-speaker::after { content: ""; position: absolute; left: 6rpx; top: 3rpx; width: 0; height: 0; border-right: 12rpx solid #fff; border-top: 9rpx solid transparent; border-bottom: 9rpx solid transparent; }
+.banner-ico-wave { width: 16rpx; height: 16rpx; margin-left: -2rpx; border: 3rpx solid #fff; border-color: transparent #fff transparent transparent; border-radius: 50%; }
+.banner-ico-slash { position: absolute; left: 50%; top: 50%; width: 40rpx; height: 3rpx; border-radius: 2rpx; background: #fff; transform: translate(-50%, -50%) rotate(-45deg); }

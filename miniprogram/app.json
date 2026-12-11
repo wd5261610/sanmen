@@ -1,0 +1,77 @@
+{
+  "pages": [
+    "pages/home/index",
+    "pages/discover/index",
+    "pages/account/index",
+    "pages/wallet/index",
+    "pages/catalog/index",
+    "pages/product/index",
+    "pages/orders/index",
+    "pages/express/index",
+    "pages/addresses/index",
+    "pages/member-center/index",
+    "pages/requests/index",
+    "pages/merchant/index",
+    "pages/bank/index",
+    "pages/contract/index",
+    "pages/avatar/index",
+    "pages/login/index",
+    "pages/group-join/index",
+    "pages/checkout/index",
+    "pages/cashier/index",
+    "pages/offline/index",
+    "pages/offline-detail/index",
+    "pages/barter/index",
+    "pages/barter-detail/index",
+    "pages/agreement/index",
+    "pages/announcement/index",
+    "pages/package-entitlements/index",
+    "pages/venue-redeem/index"
+  ],
+  "window": {
+    "navigationBarBackgroundColor": "#0c4da4",
+    "navigationBarTextStyle": "white",
+    "navigationBarTitleText": "渔洲易选商城",
+    "backgroundColor": "#f3f3f3",
+    "backgroundTextStyle": "dark"
+  },
+  "tabBar": {
+    "custom": true,
+    "color": "#999999",
+    "selectedColor": "#0c4da4",
+    "backgroundColor": "#fafafa",
+    "borderStyle": "white",
+    "list": [
+      {
+        "pagePath": "pages/home/index",
+        "text": "首页"
+      },
+      {
+        "pagePath": "pages/discover/index",
+        "text": "好物优选"
+      },
+      {
+        "pagePath": "pages/offline/index",
+        "text": "线下门店"
+      },
+      {
+        "pagePath": "pages/barter/index",
+        "text": "易货交易"
+      },
+      {
+        "pagePath": "pages/account/index",
+        "text": "我的"
+      }
+    ]
+  },
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents",
+  "permission": {
+    "scope.userLocation": {
+      "desc": "用于推荐附近门店、计算你与门店的距离"
+    }
+  },
+  "requiredPrivateInfos": [
+    "getLocation"
+  ]
+}
