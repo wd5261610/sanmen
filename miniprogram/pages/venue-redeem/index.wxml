@@ -1,0 +1,77 @@
+<view class="page">
+  <view class="nav" style="padding-top:{{statusBarHeight}}px;height:{{navigationHeight}}px">
+    <view class="nav-back" bindtap="onBack">‹</view>
+    <view class="nav-title">套餐核销</view>
+  </view>
+
+  <!-- 未登录：合作方账号 -->
+  <view wx:if="{{!logged}}" class="card">
+    <view class="card-title">核销点登录</view>
+    <view class="card-tip">请使用平台开通的核销点账号，不是商城会员账号。</view>
+    <view class="field">
+      <view class="field-label">账号</view>
+      <input class="field-input" value="{{username}}" data-field="username" placeholder="如 hotel-front" bindinput="onInput" />
+    </view>
+    <view class="field">
+      <view class="field-label">密码</view>
+      <input class="field-input" value="{{password}}" password data-field="password" placeholder="至少 8 位" bindinput="onInput" />
+    </view>
+    <view wx:if="{{error}}" class="error">{{error}}</view>
+    <button class="btn primary" loading="{{loading}}" bindtap="onLogin">登录</button>
+  </view>
+
+  <block wx:else>
+    <view class="venue">
+      <view class="venue-name">{{profile.name}}</view>
+      <view class="venue-meta">{{profile.typeName}} · {{profile.username}}</view>
+      <view class="venue-kinds">可核权益：
+        <text wx:for="{{profile.allowedKinds}}" wx:key="kind" class="kind">{{item.kindName}}</text>
+      </view>
+      <view class="venue-logout" bindtap="onLogout">退出登录</view>
+    </view>
+
+    <view class="card">
+      <button class="btn primary" bindtap="onScan">扫码核销</button>
+      <view class="or">或手动输入券码</view>
+      <view class="field-row">
+        <input class="field-input grow" value="{{code}}" placeholder="HBXPKG:…" bindinput="onCodeInput" />
+        <button class="btn" bindtap="onSearch">查询</button>
+      </view>
+    </view>
+
+    <view wx:if="{{error}}" class="error-box">{{error}}</view>
+    <view wx:if="{{message}}" class="ok-box">{{message}}</view>
+
+    <block wx:if="{{ticket}}">
+      <view class="card">
+        <view class="ticket-line">旅游券 {{ticket.ticket.seq}} · 到期 {{ticket.ticket.expireAt}}</view>
+        <view class="ticket-line muted">{{ticket.productName}}{{ticket.memberName ? ' · ' + ticket.memberName : ''}}</view>
+        <view wx:if="{{ticket.expired}}" class="error">该券已过期，不能核销</view>
+      </view>
+
+      <view wx:if="{{!items.length}}" class="card empty">本核销点没有可核的权益项，请确认券是否属于本场所</view>
+
+      <view wx:for="{{items}}" wx:key="id" class="item">
+        <view class="item-head">
+          <view class="item-name">{{item.kindName}}<text wx:if="{{item.venueNames.length}}" class="item-scope">{{item.scopeLabel}}</text></view>
+          <view class="item-left">剩 {{item.remaining}} / {{item.totalQty}}</view>
+        </view>
+        <view class="item-body">
+          <view class="stepper">
+            <view class="step" data-id="{{item.id}}" data-step="-1" bindtap="onStep">−</view>
+            <view class="step-value">{{qty[item.id]}}</view>
+            <view class="step" data-id="{{item.id}}" data-step="1" bindtap="onStep">＋</view>
+          </view>
+          <button class="btn primary small" data-id="{{item.id}}" bindtap="onRedeem" disabled="{{item.remaining < 1}}">确认核销</button>
+        </view>
+      </view>
+
+      <view wx:if="{{ticket.elsewhere.length}}" class="card elsewhere">
+        <view class="elsewhere-title">这些权益不在本处核销</view>
+        <view wx:for="{{ticket.elsewhere}}" wx:key="kindName" class="elsewhere-line">{{item.kindName}} 剩 {{item.remaining}} 次 · {{item.scopeLabel}}</view>
+      </view>
+
+      <view class="card foot" bindtap="onClear">完成，核销下一张券</view>
+    </block>
+  </block>
+</view>

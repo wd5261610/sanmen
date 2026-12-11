@@ -1,0 +1,15 @@
+data/
+releases/
+current
+backups/
+downloads/
+logs/
+acme/
+key/
+huifu-*/
+sxf-*/
+shared/.env
+shared/ops/
+**/node_modules/
+*.log
+.DS_Store

@@ -1,0 +1,289 @@
+/* 渔洲易选商城 H5 公共样式，对齐小程序 miniprogram/styles/design.wxss */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  font-family: "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  background: #f3f3f3;
+  color: #292929;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  padding-bottom: 130px;
+}
+img { display: block; max-width: 100%; height: auto; }
+button { font-family: inherit; background: none; border: none; cursor: pointer; color: inherit; -webkit-tap-highlight-color: transparent; }
+a { text-decoration: none; color: inherit; -webkit-tap-highlight-color: transparent; }
+
+/* ============ 头部搜索栏 ============ */
+.page-header {
+  position: sticky; top: 0; z-index: 15;
+  background: #0c4da4;
+  padding: 12px 11.5px 13.5px 12.5px;
+}
+.search-box {
+  display: flex; align-items: center; height: 33px;
+  padding: 2px 4.5px 2px 7px;
+  background: #fff; border: 0.5px solid #d7e1ec; border-radius: 5px;
+}
+.search-symbol {
+  width: 12.5px; height: 12.5px; flex-shrink: 0;
+  border: 1.5px solid #a9a9a9; border-radius: 50%; margin-right: 7px;
+  position: relative;
+}
+.search-symbol::after {
+  content: ""; position: absolute; width: 5px; height: 1.5px;
+  right: -4px; bottom: -1.5px; background: #a9a9a9; transform: rotate(45deg);
+}
+.search-input {
+  flex: 1; min-width: 0; height: 26px;
+  font-size: 13.5px; color: #252525; padding: 0; border: none; outline: none;
+}
+.search-button {
+  width: 52px; height: 28px; line-height: 28px;
+  color: #fff; background: #df1119; border-radius: 5px;
+  font-size: 13.5px; margin-left: 6px; flex-shrink: 0;
+}
+
+/* ============ 内容容器 ============ */
+.content {
+  background: #f3f3f3;
+  border-radius: 9.9px 9.9px 0 0;
+  padding: 10px 10px 20px;
+}
+
+/* ============ Banner ============ */
+.hero {
+  position: relative; width: 100%; height: 149px;
+  border-radius: 6.6px; overflow: hidden;
+}
+.hero img { width: 100%; height: 100%; object-fit: cover; }
+.banner-dots {
+  position: absolute; bottom: 10.7px; left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 8.2px;
+}
+.banner-dot {
+  width: 8.2px; height: 8.2px;
+  background: rgba(255,255,255,.55); border-radius: 50%;
+}
+.banner-dot.selected { background: white; }
+
+/* ============ 公告条 ============ */
+.announcement {
+  display: flex; width: 100%; align-items: center;
+  height: 52.6px; margin-top: 9px;
+  padding: 0 13px 0 15.6px;
+  background: #fffefd; border: 1px solid #4d6c9c;
+  border-radius: 6.6px;
+}
+.announcement-label {
+  width: 40px; flex-shrink: 0;
+  font-family: "Noto Serif SC", "STSong", "SimSun", serif;
+  font-size: 15px; font-weight: 600; line-height: 19px;
+  color: #0c4da4; white-space: pre-line; text-align: center;
+}
+.announcement-divider {
+  width: 0.8px; height: 25.5px; margin: 0 14px;
+  background: #7e98bb; flex-shrink: 0;
+}
+.announcement-copy {
+  flex: 1; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 13.2px;
+}
+.chevron {
+  width: 7.5px; height: 7.5px;
+  border-top: 1px solid #5679a5; border-right: 1px solid #5679a5;
+  transform: rotate(45deg); margin-right: 4px; flex-shrink: 0;
+}
+
+/* ============ 专区卡片 ============ */
+.promotions {
+  position: relative; margin-top: 9px;
+  padding: 5px 9px 6.6px; border-radius: 6.6px;
+  background: linear-gradient(180deg, #4f72b7 0%, #1e4da8 6%, #3662b3 12%, #597ec1 20%, #7a9ad0 28%, #a3bde2 38%, #d0e4f5 49%, #aec6e7 60%, #85a3d4 69%, #5b80c2 79%, #315eb0 89%, #83aafa 100%);
+}
+.top-cards { display: flex; gap: 5px; height: 92px; }
+.bottom-cards { display: flex; gap: 8.2px; height: 90.5px; margin-top: 6.6px; padding: 0 1.6px; }
+.bestsellers-card { width: 100%; height: 92px; margin-top: 5px; }
+.benefits-card { width: 100%; height: 62.5px; margin-top: 4.1px; }
+.art-card { position: relative; display: block; overflow: visible; padding: 0; margin: 0; background: transparent; line-height: normal; }
+/* 只有顶排两张与底排两张需要撑满父容器；bestsellers / benefits 是独立高度，不能写 100% */
+.savings-card, .gift-card, .group-card, .frozen-card { flex: 1; min-width: 0; height: 100%; }
+.promotion-body { position: relative; width: 100%; height: 100%; }
+.promotion-panel {
+  position: absolute; left: 0; top: 0; width: 100%; height: 100%;
+  border-radius: 5px; background: linear-gradient(180deg, #d1f5ff, #6bc9f7);
+}
+.promotion-panel::after {
+  content: ""; position: absolute; inset: 0;
+  border: 2px solid #fff; border-radius: 5px; pointer-events: none;
+}
+.savings-artwork, .gift-artwork { border-radius: 5px; background: #faebcb; }
+.savings-cover, .group-cover, .frozen-cover {
+  display: block; width: 100%; height: 100%;
+  border: 2px solid #fff; border-radius: 5px; box-sizing: border-box; object-fit: cover;
+}
+.gift-cover-frame { position: absolute; inset: 0; overflow: hidden; border: 2px solid #fff; border-radius: 5px; }
+.gift-cover { position: absolute; left: 0; top: -62px; width: 100%; }
+.bestseller-images { display: flex; width: 100%; height: 100%; gap: 2px; padding: 2px; background: #fff; border-radius: 5px; }
+.bestseller-image { flex: 1; width: 0; height: 100%; object-fit: cover; }
+.strip-panel { display: flex; align-items: center; gap: 18px; height: 54.3px; padding: 0 13px; border-radius: 5px; background: linear-gradient(180deg, #d1f5ff, #6bc9f7); border: 2px solid #fff; }
+.strip-photo { width: 35px; height: 36px; flex-shrink: 0; object-fit: contain; }
+.strip-copy { width: 97px; flex-shrink: 0; font-size: 11.9px; line-height: 13px; text-align: center; font-family: "STSong", "SimSun", serif; color: #10324f; }
+
+.section-title {
+  position: absolute; top: -1.6px; left: 37px;
+  width: 92px; height: 19.7px;
+  background: url('/h5/assets/home-section-title.png') no-repeat center;
+  background-size: 100% 100%;
+}
+.section-title-label {
+  display: block; width: 100%; height: 19.7px;
+  font-size: 13.2px; line-height: 19.7px; padding: 0 4px;
+  text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-family: "Noto Serif SC", "STSong", "SimSun", serif; color: #10324f;
+}
+.bestsellers-card .section-title { top: 0; left: 122.5px; }
+.benefits-card .section-title { top: 42.8px; left: 122.5px; }
+.bottom-cards .section-title { top: 74px; }
+
+/* ============ 商品列表 ============ */
+.home-products { display: flex; flex-wrap: wrap; gap: 8.2px; margin-top: 9px; }
+.home-product-cell { flex: 0 0 48.6%; width: 48.6%; min-width: 0; }
+/* 直接子元素也按两列排：部分页面未包 .home-product-cell */
+.home-products > .home-product-card { flex: 0 0 48.6%; width: 48.6%; min-width: 0; }
+.home-product-card {
+  display: block; width: 100%;
+  background: #fff; border-radius: 6.6px; overflow: hidden;
+}
+.home-product-image { width: 100%; height: 173.5px; object-fit: fill; background: #f0f0f0; }
+.home-product-info {
+  min-height: 78px; padding: 6.6px 4.9px 7.4px;
+  display: flex; flex-direction: column; justify-content: space-between; gap: 5px;
+}
+.home-product-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #292929; font-size: 13.2px; line-height: 16.4px; }
+.retail-amount { color: #a4a4a4; font-family: "Roboto", Arial, sans-serif; font-size: 13.5px; line-height: 14.8px; text-decoration: line-through; }
+.price-tag { flex-shrink: 0; width: 37px; text-align: center; height: 14px; line-height: 14px; font-size: 11.9px; border-radius: 2px; }
+.retail-tag { color: #b5b5b5; background: #f6f6f6; }
+.member-amount {
+  display: flex; flex: 1; min-width: 0; flex-wrap: wrap;
+  align-items: baseline; gap: 2.5px; color: #ff360c;
+  font-family: "Roboto", Arial, "PingFang SC", sans-serif;
+}
+.price-currency { font-size: 13.5px; font-weight: 600; }
+.member-price { font-size: 14.8px; line-height: 18.9px; font-weight: 600; }
+.deduction { color: #0098ff; font-size: 12.5px; font-weight: 600; flex-basis: 100%; }
+.member-tag { color: #ff714e; background: #fff0eb; }
+.home-price-row { display: flex; align-items: center; justify-content: space-between; }
+
+/* ============ 底部 TabBar ============ */
+.tab-bar {
+  position: fixed; z-index: 30; left: 0; right: 0; bottom: 0;
+  height: calc(59px + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom); box-sizing: border-box;
+  display: flex; background: #fafafa; border-top: 0.5px solid #e5e5e5;
+}
+.tab-item {
+  position: relative; width: 20%; height: 59px; padding-top: 8.5px;
+  display: flex; flex-direction: column; align-items: center;
+  color: #999; font-size: 13px; line-height: 1;
+  text-align: center;
+}
+.tab-item.active { color: #0c4da4; }
+.tab-icon { width: 29px; height: 28px; margin-bottom: 3.5px; object-fit: contain; }
+.tab-label { display: block; white-space: nowrap; line-height: 14.5px; font-size: 13px; }
+.store-badge { width: 52px; height: 28px; margin-bottom: 3.5px; display: flex; align-items: flex-end; justify-content: center; }
+.store-logo { width: 52px; height: auto; }
+
+/* ============ 页面容器 ============ */
+.page { min-height: 100vh; background: #f3f3f3; }
+.page-home { background: #f3f3f3; }
+.page-detail { background: #fff; padding-bottom: 20px; }
+
+/* ============ 通用按钮 ============ */
+.btn {
+  display: block; width: 100%; padding: 12px 16px;
+  background: #0c4da4; color: #fff;
+  border-radius: 8px; font-size: 16px; font-weight: 500; text-align: center;
+}
+.btn-outline { background: #fff; color: #0c4da4; border: 1px solid #0c4da4; }
+.btn-danger { background: #df1119; }
+
+/* ============ 详情页 ============ */
+.detail-header {
+  width: 100%; height: 300px; background: #f0f0f0;
+}
+.detail-header img { width: 100%; height: 100%; object-fit: cover; }
+.detail-info { padding: 16px; background: #fff; }
+.detail-name { font-size: 20px; font-weight: 600; color: #292929; }
+.detail-price-row { margin-top: 8px; display: flex; align-items: baseline; gap: 8px; }
+.detail-retail { color: #a4a4a4; text-decoration: line-through; font-size: 14px; }
+.detail-member { color: #ff360c; font-size: 22px; font-weight: 600; font-family: "Roboto", Arial, sans-serif; }
+.detail-tag { padding: 2px 6px; background: #fff0eb; color: #ff714e; border-radius: 2px; font-size: 12px; }
+.detail-desc { margin-top: 12px; color: #666; font-size: 14px; line-height: 1.6; }
+.detail-content { margin-top: 16px; padding: 16px; background: #fff; }
+
+/* ============ 加载/错误 ============ */
+.loading, .empty { text-align: center; padding: 40px 20px; color: #888; font-size: 14px; }
+.error { color: #df1119; text-align: center; padding: 40px 20px; font-size: 14px; }
+.no-more { text-align: center; padding: 20px; color: #888; font-size: 14px; }
+
+/* ============ 我的页面 ============ */
+.account-header {
+  background: linear-gradient(135deg, #0c4da4, #1e66c7);
+  padding: 40px 20px 60px; color: #fff;
+}
+.account-avatar { width: 64px; height: 64px; border-radius: 50%; background: #fff; display: inline-block; margin-right: 12px; overflow: hidden; }
+.account-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.account-name { font-size: 18px; font-weight: 600; }
+.account-info { margin-top: 4px; font-size: 13px; opacity: 0.8; }
+.account-card {
+  background: #fff; margin: -40px 12px 12px;
+  border-radius: 8px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+.account-stats { display: flex; text-align: center; }
+.account-stat { flex: 1; }
+.account-stat-value { font-size: 20px; font-weight: 600; color: #292929; }
+.account-stat-label { font-size: 12px; color: #888; margin-top: 4px; }
+.account-cert {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-top: 12px; padding-top: 12px; border-top: 1px solid #f2f2f2;
+  font-size: 13px; color: #666;
+}
+.account-cert span:last-child { color: #0c4da4; font-weight: 600; }
+.account-menu { background: #fff; margin: 12px; border-radius: 8px; overflow: hidden; }
+.account-menu-item {
+  display: flex; align-items: center; padding: 14px 16px;
+  border-bottom: 0.5px solid #f0f0f0; font-size: 14px;
+}
+.account-menu-item:last-child { border-bottom: none; }
+.account-menu-icon { width: 24px; height: 24px; margin-right: 12px; object-fit: contain; }
+.account-menu-arrow { margin-left: auto; color: #ccc; font-size: 12px; }
+.account-count { margin-left: auto; margin-right: 6px; min-width: 16px; text-align: center; font-size: 11px; color: #fff; background: #df1119; border-radius: 8px; padding: 1px 5px; }
+.account-count:empty { display: none; }
+
+/* ============ 发现页 ============ */
+.discover-banner { width: 100%; height: 180px; object-fit: cover; border-radius: 6px; margin-bottom: 10px; }
+
+/* ============ 门店页 ============ */
+.store-card {
+  display: flex; gap: 12px; padding: 14px;
+  background: #fff; border-radius: 8px; margin-bottom: 10px;
+}
+.store-thumb { width: 100px; height: 100px; border-radius: 6px; object-fit: cover; background: #f0f0f0; }
+.store-name { font-size: 16px; font-weight: 500; }
+.store-addr { color: #888; font-size: 13px; margin-top: 6px; }
+.store-dist { color: #0c4da4; font-size: 12px; margin-top: 6px; }
+
+/* ============ 易货页 ============ */
+.barter-hero {
+  background: linear-gradient(135deg, #4f72b7, #0c4da4);
+  color: #fff; padding: 30px 20px; text-align: center;
+}
+.barter-title { font-size: 22px; font-weight: 600; }
+.barter-desc { margin-top: 8px; font-size: 14px; opacity: 0.9; }
+
+/* ============ PC 端 ============ */
+/* 移动优先布局：大屏上居中成 480px 窄栏，避免整页被拉伸 */
+@media (min-width: 640px) {
+  html, body { max-width: 480px; margin: 0 auto; background: #e9eef5; }
+  .tab-bar, .detail-footer { width: 480px; left: 50%; right: auto; transform: translateX(-50%); }
+}
