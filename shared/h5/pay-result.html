@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>支付结果</title>
+  <link rel="stylesheet" href="/h5/css/style.css">
+</head>
+<body class="page">
+  <div class="content" style="padding-top:60px;">
+    <div class="card" style="background:#fff;border-radius:12px;padding:40px 20px;text-align:center;">
+      <div id="iconBox" style="font-size:64px;margin-bottom:16px;">⏳</div>
+      <div id="titleBox" style="font-size:20px;font-weight:600;margin-bottom:8px;">支付处理中</div>
+      <div id="descBox" style="color:#666;font-size:14px;margin-bottom:24px;">请耐心等待支付结果同步</div>
+      <div id="orderInfo" style="font-size:13px;color:#999;margin-bottom:24px;line-height:1.8;"></div>
+      <div id="payWrap" style="display:none;margin-bottom:14px;"></div>
+      <div style="display:flex;gap:10px;">
+        <a class="btn" href="/h5/index.html" style="flex:1;">回到首页</a>
+        <a class="btn btn-outline" href="/h5/discover.html" style="flex:1;">继续购物</a>
+      </div>
+    </div>
+  </div>
+  <script src="/h5/js/api.js"></script>
+  <script>
+    API.renderTabBar();
+    const orderId = API.getQuery('orderId');
+
+    async function render() {
+      if (!orderId) {
+        document.getElementById('iconBox').textContent = '❌';
+        document.getElementById('titleBox').textContent = '缺少订单号';
+        return;
+      }
+      try {
+        const order = await API.MemberAPI.order(orderId);
+        let icon = '⏳', title = '支付处理中', desc = '请耐心等待支付结果同步';
+        if (['paid','pending_shipment','shipped','completed'].includes(order.state)) {
+          icon = '✅'; title = '支付成功'; desc = '感谢您的购买，我们将尽快为您发货';
+        } else if (['cancelled','refunded'].includes(order.state)) {
+          icon = '❌'; title = '订单已取消'; desc = '该订单未支付或已退款';
+        } else if (order.state === 'unpaid') {
+          icon = '💳'; title = '订单待支付'; desc = '订单已创建，请完成支付，支付成功后本页会自动刷新';
+        }
+        document.getElementById('iconBox').textContent = icon;
+        document.getElementById('titleBox').textContent = title;
+        document.getElementById('descBox').textContent = desc;
+        document.getElementById('orderInfo').innerHTML = `订单号：${API.escapeHtml(orderId)}<br>状态：${API.escapeHtml(order.state)}`;
+
+        // 未付款订单：直接给「去支付」入口，避免用户还要绕到订单详情
+        const payWrap = document.getElementById('payWrap');
+        if (order.state === 'unpaid') {
+          payWrap.style.display = 'block';
+          payWrap.innerHTML = '<button class="btn btn-danger" id="payNowBtn">立即支付</button>';
+          document.getElementById('payNowBtn').onclick = async () => {
+            const btn = document.getElementById('payNowBtn');
+            btn.disabled = true; btn.textContent = '发起支付...';
+            try {
+              const payData = await API.MemberAPI.h5prepay(order.id, 'wechat');
+              API.startPay(payData);
+            } catch (err) {
+              btn.disabled = false; btn.textContent = '立即支付';
+              alert('发起支付失败：' + err.message);
+            }
+          };
+        } else {
+          payWrap.style.display = 'none';
+        }
+
+        if (icon !== '⏳') clearInterval(timer);
+      } catch (err) {
+        document.getElementById('iconBox').textContent = '❌';
+        document.getElementById('titleBox').textContent = '查询失败';
+        document.getElementById('descBox').textContent = API.escapeHtml(err.message);
+      }
+    }
+    render();
+    const timer = setInterval(render, 3000);
+  </script>
+</body>
+</html>

@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>核销台</title>
+  <link rel="stylesheet" href="/h5/css/style.css">
+  <style>
+    .st-head { position: sticky; top: 0; z-index: 12; background: #0c4da4; color: #fff; padding: 12px 14px; display: flex; align-items: center; }
+    .st-head .back { width: 36px; font-size: 20px; line-height: 1; }
+    .st-head .title { flex: 1; font-size: 16px; font-weight: 600; text-align: center; margin-right: 36px; }
+
+    .st-card { background: #fff; margin: 10px 12px 0; border-radius: 10px; padding: 14px; }
+    .st-card h3 { font-size: 14px; font-weight: 600; margin-bottom: 10px; }
+    .st-input { width: 100%; font-size: 14px; padding: 11px 12px; border: 1px solid #e5e9ef; border-radius: 8px; background: #fafbfc; }
+    .st-btn { width: 100%; height: 42px; margin-top: 12px; border-radius: 21px; background: #0c4da4; color: #fff; font-size: 15px; font-weight: 600; }
+    .st-btn:disabled { background: #ccc; }
+    .st-btn.danger { background: #df1119; }
+    .st-btn.ghost { background: #f2f4f5; color: #333; }
+
+    .store-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #f5f5f5; font-size: 13px; color: #555; }
+    .store-row:last-child { border-bottom: none; }
+    .store-row b { color: #222; font-weight: 500; }
+
+    .order { display: flex; gap: 10px; }
+    .order img { width: 64px; height: 64px; border-radius: 8px; object-fit: cover; background: #f0f0f0; }
+    .order .meta { flex: 1; min-width: 0; }
+    .order .name { font-size: 15px; color: #222; }
+    .order .sub { margin-top: 6px; font-size: 12px; color: #999; line-height: 1.5; }
+    .kv { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #f5f5f5; font-size: 13px; }
+    .kv:last-child { border-bottom: none; }
+    .kv span:first-child { color: #888; }
+    .state { font-size: 12px; padding: 2px 8px; border-radius: 10px; background: #eef4fd; color: #0c4da4; }
+    .state.ok { background: #eaf7ef; color: #1a7f4b; }
+    .state.warn { background: #fff7e6; color: #8a5a00; }
+    .hint { padding: 8px 2px 0; font-size: 12px; color: #999; line-height: 1.7; }
+    .err { padding: 8px 2px 0; font-size: 12px; color: #c0392b; }
+    .empty { padding: 50px 20px; text-align: center; color: #999; font-size: 13px; }
+  </style>
+</head>
+<body class="page" style="padding-bottom:80px;">
+  <div class="st-head">
+    <div class="back" onclick="history.back()">‹</div>
+    <div class="title">核销台</div>
+  </div>
+  <div id="wrap"><div class="empty">加载中…</div></div>
+
+  <script src="/h5/js/api.js"></script>
+  <script>
+    API.renderTabBar();
+
+    if (!API.AuthAPI.signedIn()) {
+      location.replace('/h5/login.html?returnTo=' + encodeURIComponent(location.pathname + location.search));
+    }
+
+    const wrap = document.getElementById('wrap');
+    const time = value => String(value || '').replace('T', ' ').slice(0, 16);
+    let stores = [];
+    let order = null;
+
+    async function load() {
+      try {
+        const data = await API.MemberAPI.staffStores();
+        stores = data.stores || [];
+        render();
+      } catch (err) {
+        wrap.innerHTML = `<div class="empty">加载失败：${API.escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function render() {
+      if (!stores.length) {
+        wrap.innerHTML = '<div class="empty">当前账号没有门店核销权限<br>请联系平台为你的会员账号授权门店</div>';
+        return;
+      }
+      wrap.innerHTML = `<div class="st-card">
+          <h3>授权门店</h3>
+          ${stores.map(s => `<div class="store-row"><b>${API.escapeHtml(s.name || '门店')}</b><span>${API.escapeHtml(s.address || '')}</span></div>`).join('')}
+        </div>
+
+        <div class="st-card">
+          <h3>扫码 / 输入核销码</h3>
+          <input class="st-input" id="code" placeholder="HBXOFFLINE:…" autocomplete="off">
+          <button class="st-btn" id="inspectBtn">查询订单</button>
+          <div class="hint">核销码由会员在门店订单详情页出示，一单只能整单核销一次。</div>
+          <div class="err" id="err"></div>
+        </div>
+
+        <div id="orderWrap"></div>`;
+
+      document.getElementById('inspectBtn').addEventListener('click', inspect);
+      document.getElementById('code').addEventListener('keydown', e => { if (e.key === 'Enter') inspect(); });
+    }
+
+    async function inspect() {
+      const input = document.getElementById('code');
+      const errEl = document.getElementById('err');
+      const btn = document.getElementById('inspectBtn');
+      const code = input.value.trim();
+      errEl.textContent = '';
+      if (!code) { errEl.textContent = '请输入核销码'; return; }
+      btn.disabled = true; btn.textContent = '查询中...';
+      try {
+        order = await API.MemberAPI.staffInspect(code);
+        renderOrder(code);
+      } catch (err) {
+        order = null;
+        document.getElementById('orderWrap').innerHTML = '';
+        errEl.textContent = err.message;
+      } finally {
+        btn.disabled = false; btn.textContent = '查询订单';
+      }
+    }
+
+    function renderOrder(code) {
+      const o = order;
+      const canRedeem = o.state === 'paid' && o.canRedeem !== false;
+      const stateCls = o.state === 'paid' ? 'warn' : o.state === 'redeemed' ? 'ok' : '';
+      document.getElementById('orderWrap').innerHTML = `<div class="st-card">
+        <div class="order">
+          <img src="${API.escapeHtml(API.toAssetUrl(o.image || ''))}" alt="" onerror="this.style.background='#f0f0f0'">
+          <div class="meta">
+            <div class="name">${API.escapeHtml(o.productName || '门店商品')}</div>
+            <div class="sub">${API.escapeHtml(o.storeName || '')} · ${Number(o.quantity) || 1} 份<br>${API.escapeHtml(o.productName || '')}</div>
+          </div>
+          <span class="state ${stateCls}">${API.escapeHtml(o.stateName || o.state)}</span>
+        </div>
+        <div style="margin-top:12px;">
+          <div class="kv"><span>订单号</span><span>${API.escapeHtml(o.id || '')}</span></div>
+          <div class="kv"><span>实付金额</span><span>¥${API.escapeHtml(o.total || '0.00')}</span></div>
+          <div class="kv"><span>付款时间</span><span>${API.escapeHtml(time(o.paidAt) || '—')}</span></div>
+          <div class="kv"><span>有效期</span><span>${API.escapeHtml(o.validityText || '—')}</span></div>
+        </div>
+        ${canRedeem
+          ? `<button class="st-btn danger" id="redeemBtn">确认整单核销（${Number(o.quantity) || 1} 份）</button>`
+          : `<div class="hint">${o.state === 'redeemed' ? '该订单已核销' : '当前状态不可核销'}</div>`}
+      </div>`;
+
+      const redeemBtn = document.getElementById('redeemBtn');
+      if (!redeemBtn) return;
+      redeemBtn.addEventListener('click', async () => {
+        if (!confirm('确认整单核销？核销后不可撤销。')) return;
+        redeemBtn.disabled = true; redeemBtn.textContent = '核销中...';
+        try {
+          await API.MemberAPI.staffRedeem(o.id, {
+            code, wholeOrder: true, version: o.version
+          });
+          alert('核销成功');
+          document.getElementById('code').value = '';
+          const latest = o;
+          order = null;
+          const wrapOrder = document.getElementById('orderWrap');
+          wrapOrder.innerHTML = `<div class="st-card"><h3>核销结果</h3>
+            <div class="kv"><span>商品</span><span>${API.escapeHtml(latest.productName || '')}</span></div>
+            <div class="kv"><span>状态</span><span>已核销</span></div>
+            <div class="kv"><span>时间</span><span>${API.escapeHtml(time(new Date().toISOString()))}</span></div>
+          </div>`;
+        } catch (err) {
+          alert('核销失败：' + err.message);
+          redeemBtn.disabled = false;
+          redeemBtn.textContent = '确认整单核销（' + (Number(o.quantity) || 1) + ' 份）';
+        }
+      });
+    }
+
+    load();
+  </script>
+</body>
+</html>

@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>注册会员</title>
+  <link rel="stylesheet" href="/h5/css/style.css">
+  <style>
+    .reg-wrap { min-height: 100vh; background: #fff; padding: 0 24px 40px; }
+    .reg-brand { padding: 44px 0 20px; text-align: center; }
+    .reg-brand img { width: 72px; height: 72px; border-radius: 18px; margin: 0 auto 12px; }
+    .reg-brand h1 { font-size: 21px; font-weight: 600; color: #0c4da4; }
+    .reg-brand p { margin-top: 6px; color: #8a8a8a; font-size: 13px; }
+
+    .ref-card { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 10px; margin-bottom: 8px; font-size: 13px; line-height: 1.5; }
+    .ref-card.ok { background: #eef7f1; border: 1px solid #cfe8d8; color: #1a7f4b; }
+    .ref-card.none { background: #f7f7f7; border: 1px solid #e8e8e8; color: #888; }
+    .ref-card.bad { background: #fff5f4; border: 1px solid #f6d5d1; color: #c0392b; }
+    .ref-avatar { width: 34px; height: 34px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; border: 1px solid rgba(0,0,0,.06); }
+
+    .field { display: flex; align-items: center; border-bottom: 1px solid #eee; height: 52px; }
+    .field label { flex-shrink: 0; width: 74px; font-size: 14px; color: #666; }
+    .field input { flex: 1; border: none; outline: none; font-size: 16px; background: transparent; }
+    .field .code-btn { flex-shrink: 0; font-size: 13px; color: #0c4da4; padding: 6px 10px; border-left: 1px solid #eee; }
+    .field .code-btn:disabled { color: #bbb; }
+
+    .agree { display: flex; align-items: flex-start; gap: 8px; margin-top: 18px; font-size: 12px; color: #888; line-height: 1.6; }
+    .agree input { margin-top: 2px; width: 16px; height: 16px; accent-color: #0c4da4; flex-shrink: 0; }
+    .reg-btn { width: 100%; height: 48px; margin-top: 20px; border-radius: 24px; background: #0c4da4; color: #fff; font-size: 16px; font-weight: 600; }
+    .reg-btn:disabled { opacity: .55; }
+    .reg-error { margin-top: 12px; color: #df1119; font-size: 13px; text-align: center; min-height: 18px; }
+    .reg-notice { margin-top: 14px; background: #f5f8ff; border: 1px solid #d8e4f8; border-radius: 8px; padding: 10px 12px; font-size: 12px; color: #3056a0; line-height: 1.7; }
+    .reg-notice.warn { background: #fff8e6; border-color: #f3dca6; color: #8a6100; }
+    .link-row { margin-top: 18px; text-align: center; font-size: 13px; color: #0c4da4; }
+    .manual { margin-top: 10px; text-align: center; font-size: 12px; color: #999; }
+    .manual-box { margin-top: 8px; display: none; }
+    .manual-box.show { display: block; }
+  </style>
+</head>
+<body>
+  <div class="reg-wrap">
+    <div class="reg-brand">
+      <img src="/h5/assets/login-brand.png" alt="渔洲易选">
+      <h1>注册会员</h1>
+      <p>手机号注册，与小程序账号互通</p>
+    </div>
+
+    <div class="ref-card none" id="refCard">
+      <div class="ref-avatar">👤</div>
+      <div id="refText">正在识别推荐人…</div>
+    </div>
+
+    <div class="field">
+      <label>手机号</label>
+      <input id="phone" type="tel" inputmode="numeric" maxlength="11" placeholder="请输入手机号">
+    </div>
+    <div class="field">
+      <label>验证码</label>
+      <input id="code" type="tel" inputmode="numeric" maxlength="6" placeholder="请输入验证码">
+      <button class="code-btn" id="sendBtn">获取验证码</button>
+    </div>
+
+    <div class="manual" id="manualToggle" style="display:none;">没有自动带上推荐人？手动输入邀请码</div>
+    <div class="manual-box" id="manualBox">
+      <div class="field">
+        <label>邀请码</label>
+        <input id="manualInvite" maxlength="24" placeholder="24 位邀请码">
+      </div>
+    </div>
+
+    <div class="reg-error" id="error"></div>
+
+    <label class="agree">
+      <input type="checkbox" id="agree">
+      <span>我已阅读并同意《用户服务协议》与《隐私政策》，同意平台使用手机号进行账号注册与订单通知</span>
+    </label>
+
+    <button class="reg-btn" id="regBtn">注册</button>
+
+    <div class="reg-notice" id="devNotice" style="display:none;"></div>
+    <div class="reg-notice" id="resultNotice" style="display:none;"></div>
+
+    <div class="link-row" onclick="location.href='/h5/login.html'">已有账号？去登录</div>
+  </div>
+
+  <script src="/h5/js/api.js"></script>
+  <script>
+    const phoneEl = document.getElementById('phone');
+    const codeEl = document.getElementById('code');
+    const sendBtn = document.getElementById('sendBtn');
+    const regBtn = document.getElementById('regBtn');
+    const errorEl = document.getElementById('error');
+    const agreeEl = document.getElementById('agree');
+    const refCard = document.getElementById('refCard');
+    const refText = document.getElementById('refText');
+    const manualInvite = document.getElementById('manualInvite');
+    const manualToggle = document.getElementById('manualToggle');
+    const manualBox = document.getElementById('manualBox');
+
+    let countdown = 0;
+    let timer = null;
+    // 二维码入口带的推荐人（ref / invite 参数），已落 localStorage 防止先逛后注册丢失
+    let refCode = API.RefAPI.capture();
+    let refState = ''; // ok | bad | none
+
+    const setError = text => { errorEl.textContent = text || ''; };
+
+    function paintRef(state, text, subtitle) {
+      refState = state;
+      refCard.className = 'ref-card ' + (state === 'ok' ? 'ok' : state === 'bad' ? 'bad' : 'none');
+      refText.innerHTML = '<div style="font-weight:600;">' + text + '</div>' +
+        (subtitle ? '<div style="margin-top:2px;opacity:.85;">' + subtitle + '</div>' : '');
+    }
+
+    /* ===== 校验二维码里的推荐人 ===== */
+    function resolveRef() {
+      if (!refCode) {
+        paintRef('none', '未携带推荐人', '可正常注册，但需要激活后才能下单');
+        manualToggle.style.display = 'block';
+        return;
+      }
+      paintRef('none', '正在识别推荐人…', '');
+      API.ShopAPI.invitation(refCode).then(info => {
+        const tail = info.memberNumberTail ? '（编号尾号 ' + info.memberNumberTail + '）' : '';
+        paintRef('ok', '推荐人：' + (info.name || '会员') + tail, '注册后将自动绑定，账号直接激活可下单');
+        manualToggle.style.display = 'none';
+        manualBox.classList.remove('show');
+      }).catch(err => {
+        API.RefAPI.clear();
+        refCode = '';
+        paintRef('bad', '推荐人识别失败', err.message || '邀请码无效或推荐人暂不可用');
+        manualToggle.style.display = 'block';
+      });
+    }
+
+    /* ===== 手动输入兜底（APP 首次打开丢失链接参数时）===== */
+    manualToggle.addEventListener('click', () => {
+      manualBox.classList.toggle('show');
+      if (manualBox.classList.contains('show')) manualInvite.focus();
+    });
+    manualInvite.addEventListener('input', () => {
+      const value = manualInvite.value.trim().toLowerCase();
+      manualInvite.value = value;
+      if (!/^[a-f0-9]{24}$/.test(value)) return;
+      API.ShopAPI.invitation(value).then(info => {
+        refCode = value;
+        API.RefAPI.capture && localStorage.setItem('fhboss_ref', value);
+        const tail = info.memberNumberTail ? '（编号尾号 ' + info.memberNumberTail + '）' : '';
+        paintRef('ok', '推荐人：' + (info.name || '会员') + tail, '注册后将自动绑定，账号直接激活可下单');
+        manualBox.classList.remove('show');
+      }).catch(err => paintRef('bad', '推荐人识别失败', err.message || '邀请码无效'));
+    });
+
+    /* ===== 验证码 ===== */
+    function tick() {
+      if (countdown <= 0) { clearInterval(timer); sendBtn.disabled = false; sendBtn.textContent = '获取验证码'; return; }
+      sendBtn.disabled = true;
+      sendBtn.textContent = countdown + ' 秒后重发';
+      countdown--;
+    }
+
+    async function sendCode() {
+      const phone = phoneEl.value.trim();
+      if (!/^1[3-9]\d{9}$/.test(phone)) { setError('请输入正确的手机号'); return; }
+      setError('');
+      sendBtn.disabled = true; sendBtn.textContent = '发送中...';
+      try {
+        const result = await API.AuthAPI.sendCode(phone);
+        countdown = 60; tick(); timer = setInterval(tick, 1000);
+        if (result.dev) {
+          const box = document.getElementById('devNotice');
+          box.style.display = 'block';
+          box.textContent = result.mode === 'dev-fixed'
+            ? '当前为联调模式，短信未真实下发，测试验证码：123456'
+            : '当前短信通道未开通（联调模式），验证码已写入服务端日志，请联系管理员获取';
+        }
+      } catch (err) {
+        sendBtn.disabled = false; sendBtn.textContent = '获取验证码';
+        setError(err.message);
+      }
+    }
+
+    /* ===== 注册 ===== */
+    async function register() {
+      const phone = phoneEl.value.trim();
+      const code = codeEl.value.trim();
+      if (!/^1[3-9]\d{9}$/.test(phone)) { setError('请输入正确的手机号'); return; }
+      if (!/^\d{6}$/.test(code)) { setError('请输入 6 位验证码'); return; }
+      if (!agreeEl.checked) { setError('请先阅读并勾选协议'); return; }
+
+      setError('');
+      regBtn.disabled = true; regBtn.textContent = '注册中...';
+      const box = document.getElementById('resultNotice');
+
+      try {
+        const result = API.AuthAPI.apply(await API.AuthAPI.login(phone, code));
+
+        let message = '';
+        let warn = false;
+        if (refCode) {
+          try {
+            const bound = await API.MemberAPI.bindInvitation(refCode);
+            API.RefAPI.clear();
+            message = '注册成功，已绑定推荐人' + (bound && bound.inviterName ? '：' + bound.inviterName : '') + '，账号已激活';
+          } catch (err) {
+            warn = true;
+            message = '注册成功，但推荐绑定未生效：' + (err.message || '请联系客服处理');
+          }
+        } else {
+          warn = result.isNew;
+          message = result.isNew
+            ? '注册成功。未携带推荐人，账号暂未激活，激活后才能下单。'
+            : '该手机号已注册，已为你登录。';
+        }
+
+        box.style.display = 'block';
+        box.className = warn ? 'reg-notice warn' : 'reg-notice';
+        box.textContent = message;
+
+        setTimeout(() => { location.href = result.isNew ? '/h5/account.html' : '/h5/index.html'; }, 1500);
+      } catch (err) {
+        regBtn.disabled = false; regBtn.textContent = '注册';
+        setError(err.message);
+      }
+    }
+
+    sendBtn.addEventListener('click', sendCode);
+    regBtn.addEventListener('click', register);
+    codeEl.addEventListener('keydown', e => { if (e.key === 'Enter') register(); });
+
+    resolveRef();
+
+    API.AuthAPI.config().then(cfg => {
+      const dev = cfg && cfg.phoneLogin && (cfg.phoneLogin.smsMode === 'dev-fixed' || cfg.phoneLogin.devCodeConfigured);
+      if (dev) {
+        const b = document.getElementById('devNotice');
+        b.style.display = 'block';
+        b.textContent = '当前为联调模式，短信未真实下发，测试验证码：123456';
+      }
+    }).catch(() => {});
+  </script>
+</body>
+</html>
