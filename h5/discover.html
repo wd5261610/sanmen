@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>好物优选</title>
+  <link rel="stylesheet" href="/h5/css/style.css">
+  <style>
+    .discover-head { position: sticky; top: 0; z-index: 15; background: #0c4da4; padding: 12px 11.5px 10px 12.5px; }
+    .discover-head .search-box { display: flex; align-items: center; height: 33px; padding: 2px 4.5px 2px 7px; background: #fff; border: .5px solid #d7e1ec; border-radius: 5px; }
+
+    .news-bar { display: flex; align-items: center; gap: 8px; margin: 10px; padding: 10px 12px; background: #fff; border-radius: 8px; font-size: 13px; color: #333; }
+    .news-bar .tag { flex-shrink: 0; font-size: 12px; color: #df1119; border: 1px solid #f5c2c0; background: #fff5f4; border-radius: 3px; padding: 1px 6px; }
+    .news-bar .txt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #555; }
+
+    .chips { position: sticky; top: 55px; z-index: 14; display: flex; gap: 8px; overflow-x: auto; padding: 0 10px 10px; background: #f3f3f3; -webkit-overflow-scrolling: touch; }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip { flex-shrink: 0; font-size: 13px; padding: 5px 13px; border-radius: 15px; background: #fff; color: #666; border: 1px solid #ececec; }
+    .chip.active { background: #0c4da4; color: #fff; border-color: #0c4da4; }
+
+    .grid-wrap { padding: 0 10px; }
+    .list-foot { text-align: center; padding: 16px; font-size: 13px; color: #999; }
+
+    /* 好物优选装修：双爆款位 + 嘉年华 + 主题横幅，尺寸对齐小程序 750rpx */
+    #decorWrap { background: #fff; padding: 0 10px; }
+    .promo-panels { display: flex; gap: 9px; height: 175px; margin-top: 9px; }
+    .promo-panel { flex: 1; min-width: 0; height: 100%; border-radius: 6px; overflow: hidden; color: inherit; text-decoration: none; }
+    .promo-panel.warm, .promo-panel.cool { box-sizing: border-box; padding: 7px 8px 6px; }
+    .promo-panel.warm { background: #fdf1e8; }
+    .promo-panel.cool { background: #f2efff; }
+    .promo-head { display: flex; align-items: center; justify-content: space-between; height: 22px; }
+    .promo-title { font-size: 13.5px; font-weight: 600; color: #2b2b2b; }
+    .promo-badge { height: 15px; padding: 0 6px; border-radius: 7.5px; font-size: 9.5px; line-height: 15px; color: #fff; }
+    .promo-badge.warm { background: #f5a623; }
+    .promo-badge.cool { background: #7b61ff; }
+    .promo-photo { display: block; width: 100%; height: 84px; margin-top: 5px; border-radius: 5px; background: #fff; object-fit: cover; }
+    .promo-name { display: block; margin-top: 4px; font-size: 11.5px; line-height: 16px; color: #4a4a4a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .promo-price { display: flex; align-items: baseline; gap: 3px; margin-top: 1px; }
+    .promo-cur { font-size: 10px; color: #ff360c; }
+    .promo-amount { font-size: 15.5px; font-weight: 600; line-height: 17px; color: #ff360c; }
+    .promo-retail { font-size: 10px; color: #b0b0b0; text-decoration: line-through; }
+    .promo-art { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .carnival { display: block; width: 149px; height: 28px; margin: 9px auto 5.5px; }
+    .theme-banners { padding-bottom: 5px; }
+    .theme-link { display: block; line-height: 0; }
+    .lobster-banner { display: block; width: 100%; height: 139.5px; object-fit: cover; }
+    .banner-stage { position: relative; width: 100%; height: 139.5px; overflow: hidden; }
+    .banner-video { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .banner-hit { position: absolute; inset: 0; z-index: 2; }
+    .banner-controls { position: absolute; left: 11px; bottom: 10px; z-index: 3; display: flex; align-items: center; gap: 8px; opacity: 0; pointer-events: none; transition: opacity .2s ease; }
+    .banner-controls.show { opacity: 1; pointer-events: auto; }
+    .banner-btn { position: relative; display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: rgba(0, 0, 0, .42); }
+    .ico-play { display: none; width: 0; height: 0; margin-left: 3px; border-left: 11px solid #fff; border-top: 6.5px solid transparent; border-bottom: 6.5px solid transparent; }
+    .ico-pause { display: flex; }
+    .banner-btn.paused .ico-play { display: block; }
+    .banner-btn.paused .ico-pause { display: none; }
+    .ico-pause i { width: 4px; height: 13px; border-radius: 1px; background: #fff; }
+    .ico-pause i + i { margin-left: 4px; }
+    .ico-speaker { position: relative; width: 12px; height: 12px; }
+    .ico-speaker::before { content: ""; position: absolute; left: 0; top: 4px; width: 4px; height: 5px; border-radius: 1px; background: #fff; }
+    .ico-speaker::after { content: ""; position: absolute; left: 3px; top: 1.5px; width: 0; height: 0; border-right: 6px solid #fff; border-top: 4.5px solid transparent; border-bottom: 4.5px solid transparent; }
+    .ico-wave { display: none; width: 8px; height: 8px; margin-left: -1px; border: 1.5px solid #fff; border-color: transparent #fff transparent transparent; border-radius: 50%; }
+    .ico-slash { display: none; position: absolute; left: 50%; top: 50%; width: 20px; height: 1.5px; border-radius: 1px; background: #fff; transform: translate(-50%, -50%) rotate(-45deg); }
+    .banner-btn:not(.muted) .ico-wave { display: block; }
+    .banner-btn.muted .ico-slash { display: block; }
+  </style>
+</head>
+<body class="page page-home">
+  <div class="discover-head">
+    <div class="search-box">
+      <div class="search-symbol"></div>
+      <input class="search-input" id="keyword" placeholder="搜索全网商品" maxlength="80">
+      <button class="search-button" id="searchBtn">搜索</button>
+    </div>
+  </div>
+
+  <div id="newsWrap"></div>
+  <div id="decorWrap"></div>
+  <div class="chips" id="chips"></div>
+  <div class="grid-wrap">
+    <div class="home-products" id="grid"><div class="list-foot">加载中…</div></div>
+  </div>
+  <div class="list-foot" id="foot"></div>
+
+  <script src="/h5/js/api.js"></script>
+  <script>
+    API.renderTabBar();
+    API.RefAPI.capture();
+
+    const grid = document.getElementById('grid');
+    const foot = document.getElementById('foot');
+    const chipsEl = document.getElementById('chips');
+
+    let page = 1;
+    let hasMore = true;
+    let loading = false;
+    let category = '';
+    let keyword = API.getQuery('kw') || '';
+    if (keyword) document.getElementById('keyword').value = keyword;
+
+    // 首页专区卡：savings=自营专区、gifts=特惠套餐，走 shop/products 的 category 过滤；
+    // 其余首页卡片（门店热卖/好物优选/团购）已在 index.html 指向各自页面，不再经过这里。
+    const cat = API.getQuery('cat');
+    const zone = cat === 'savings' ? '自营专区' : cat === 'gifts' ? '特惠套餐' : '';
+    if (zone) {
+      document.title = zone;
+      document.getElementById('newsWrap').innerHTML =
+        `<div class="news-bar"><span class="tag">${zone}</span><span class="txt">会员可用抵扣券/消费券购买，具体抵扣以商品详情为准</span></div>`;
+    }
+
+    function renderNews(ann) {
+      if (!ann) return;
+      const text = ann.content || ann.name || '';
+      if (!text) return;
+      document.getElementById('newsWrap').innerHTML =
+        `<div class="news-bar"><span class="tag">商城头条</span><span class="txt">${API.escapeHtml(text)}</span></div>`;
+    }
+
+    function bindBanner(scope) {
+      const video = scope.querySelector('video');
+      if (!video) return;
+      const stage = scope.querySelector('.banner-stage');
+      const controls = scope.querySelector('.banner-controls');
+      const hit = scope.querySelector('.banner-hit');
+      const playBtn = controls.querySelector('[data-act="play"]');
+      const muteBtn = controls.querySelector('[data-act="mute"]');
+      let hideTimer = null;
+      function show() {
+        controls.classList.add('show');
+        clearTimeout(hideTimer);
+        hideTimer = setTimeout(() => controls.classList.remove('show'), 3000);
+      }
+      function sync() {
+        playBtn.classList.toggle('paused', video.paused);
+        muteBtn.classList.toggle('muted', video.muted);
+      }
+      hit.addEventListener('click', show);
+      playBtn.addEventListener('click', event => {
+        event.stopPropagation();
+        if (video.paused) video.play().catch(() => {});
+        else video.pause();
+        sync(); show();
+      });
+      muteBtn.addEventListener('click', event => {
+        event.stopPropagation();
+        video.muted = !video.muted;
+        if (!video.muted) video.play().catch(() => {});
+        sync(); show();
+      });
+      ['play', 'pause', 'volumechange'].forEach(name => video.addEventListener(name, sync));
+      video.addEventListener('error', () => {
+        const fallback = video.getAttribute('poster');
+        if (!fallback) return;
+        const img = document.createElement('img');
+        img.className = 'lobster-banner';
+        img.src = fallback;
+        stage.replaceWith(img);
+      });
+      sync();
+    }
+
+    function renderDecor(decor) {
+      const wrap = document.getElementById('decorWrap');
+      const source = decor && decor.promo && Array.isArray(decor.promo.items) ? decor.promo.items.slice(0, 2) : [];
+      // 左右两格按服务端给的位次分派；老接口没有 slot 时退回数组下标。
+      const positioned = source.some(item => item.slot === 'A' || item.slot === 'B');
+      const left = positioned ? (source.find(item => item.slot === 'A') || null) : (source[0] || null);
+      const right = positioned ? (source.find(item => item.slot === 'B') || null) : (source[1] || null);
+      const panel = (item, tone) => {
+        if (!item) return '';
+        const image = API.toAssetUrl(item.image || '');
+        const price = item.memberPrice || item.price || '';
+        const retail = item.retailPrice || '';
+        const warm = tone === 'warm';
+        return `<a class="promo-panel ${tone}" href="/h5/product.html?id=${encodeURIComponent(item.id || '')}">
+          <div class="promo-head">
+            <span class="promo-title">${warm ? '渔洲易选' : '热卖商品'}</span>
+            <span class="promo-badge ${tone}">${warm ? '每日推荐' : '人气爆款'}</span>
+          </div>
+          <img class="promo-photo" src="${API.escapeHtml(image)}" alt="">
+          <div class="promo-name">${API.escapeHtml(item.name || '')}</div>
+          <div class="promo-price">
+            <span class="promo-cur">¥</span>
+            <span class="promo-amount">${API.escapeHtml(String(price))}</span>
+            ${retail ? `<span class="promo-retail">¥${API.escapeHtml(String(retail))}</span>` : ''}
+          </div>
+        </a>`;
+      };
+      const promoHtml = (left || right)
+        ? `<div class="promo-panels">${panel(left, 'warm')}${panel(right, 'cool')}</div>`
+        : `<div class="promo-panels">
+            <a class="promo-panel" href="#grid"><img class="promo-art" src="/h5/assets/discover-featured.png" alt=""></a>
+            <a class="promo-panel" href="#grid"><img class="promo-art" src="/h5/assets/discover-popular.png" alt=""></a>
+          </div>`;
+
+      const raw = decor && decor.banner;
+      let bannerHtml = '';
+      if (raw && raw.type === 'video' && raw.src) {
+        const src = API.toAssetUrl(raw.src);
+        const poster = API.toAssetUrl(raw.poster || '');
+        bannerHtml = `<div class="banner-stage">
+          <video class="banner-video" src="${API.escapeHtml(src)}" poster="${API.escapeHtml(poster)}" autoplay muted loop playsinline webkit-playsinline></video>
+          <div class="banner-hit"></div>
+          <div class="banner-controls">
+            <button type="button" class="banner-btn" data-act="play" aria-label="播放或暂停"><span class="ico-pause"><i></i><i></i></span><span class="ico-play"></span></button>
+            <button type="button" class="banner-btn" data-act="mute" aria-label="静音或开启声音"><span class="ico-speaker"></span><span class="ico-wave"></span><span class="ico-slash"></span></button>
+          </div>
+        </div>`;
+      } else {
+        const src = raw ? API.toAssetUrl(raw.src || raw.poster || '') : '';
+        bannerHtml = `<a class="theme-link" href="/h5/discover.html?cat=食品">
+          <img class="lobster-banner" src="${API.escapeHtml(src || '/h5/assets/discover-lobster-banner.png')}" alt="">
+        </a>`;
+      }
+
+      wrap.innerHTML = `${promoHtml}
+        <img class="carnival" src="/h5/assets/discover-carnival.png" alt="">
+        <div class="theme-banners">${bannerHtml}</div>`;
+      bindBanner(wrap);
+    }
+
+    function renderChips(cats) {
+      if (!cats.length) { chipsEl.style.display = 'none'; return; }
+      const names = cats.map(c => typeof c === 'string' ? c : (c.name || ''));
+      chipsEl.style.display = 'flex';
+      chipsEl.innerHTML = ['全部'].concat(names).map(c =>
+        `<div class="chip ${(c === '全部' ? '' : c) === category ? 'active' : ''}" data-cat="${API.escapeHtml(c)}">${API.escapeHtml(c)}</div>`
+      ).join('');
+      chipsEl.querySelectorAll('.chip').forEach(el => {
+        el.addEventListener('click', () => {
+          category = el.dataset.cat === '全部' ? '' : el.dataset.cat;
+          reset();
+        });
+      });
+    }
+
+    function reset() {
+      page = 1; hasMore = true; grid.innerHTML = ''; foot.textContent = '';
+      load();
+    }
+
+    async function load() {
+      if (loading || !hasMore) return;
+      loading = true;
+      if (page === 1) grid.innerHTML = '<div class="list-foot">加载中…</div>';
+      try {
+        const params = { page, limit: 20 };
+        if (category) params.category = category;
+        if (keyword) params.q = keyword;
+        const data = zone
+          ? await API.ShopAPI.products({ category: cat, page, limit: 20, ...(keyword ? { q: keyword } : {}) })
+          : await API.ShopAPI.discover(params);
+
+        if (page === 1) {
+          if (zone) { chipsEl.style.display = 'none'; grid.innerHTML = ''; }
+          else { renderNews(data.announcement); renderDecor(data.decor); renderChips(data.categories || []); grid.innerHTML = ''; }
+        }
+        const list = data.products || data.rows || [];
+        if (!list.length && page === 1) {
+          grid.innerHTML = '<div class="list-foot">暂无商品</div>';
+        } else {
+          grid.insertAdjacentHTML('beforeend', list.map(API.renderProductCard).join(''));
+        }
+        hasMore = zone ? page * (Number(data.limit) || 20) < Number(data.total || 0) : Boolean(data.hasMore);
+        page++;
+        foot.textContent = hasMore ? '' : (list.length ? '没有更多商品了' : '');
+      } catch (err) {
+        if (page === 1) grid.innerHTML = `<div class="list-foot">加载失败：${API.escapeHtml(err.message)}</div>`;
+        else foot.textContent = '加载失败，上滑重试';
+      } finally {
+        loading = false;
+      }
+    }
+
+    document.getElementById('searchBtn').addEventListener('click', () => {
+      keyword = document.getElementById('keyword').value.trim();
+      reset();
+    });
+    document.getElementById('keyword').addEventListener('keydown', e => {
+      if (e.key === 'Enter') document.getElementById('searchBtn').click();
+    });
+
+    window.addEventListener('scroll', () => {
+      if (window.innerHeight + window.scrollY >= document.body.offsetHeight - 300) load();
+    });
+
+    // 从商品详情返回时列表保留，但首屏装修要跟着后台刷新；10 秒内不重复请求。
+    let decorAt = 0;
+    function refreshDecor() {
+      const now = Date.now();
+      if (now - decorAt < 10000) return;
+      decorAt = now;
+      API.ShopAPI.decor().then(decor => { if (decor) renderDecor(decor); }).catch(() => {});
+    }
+    window.addEventListener('pageshow', event => { if (event.persisted) refreshDecor(); });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') refreshDecor();
+    });
+
+    load();
+  </script>
+</body>
+</html>

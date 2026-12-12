@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>售后服务</title>
+  <link rel="stylesheet" href="/h5/css/style.css">
+  <style>
+    .as-head { position: sticky; top: 0; z-index: 12; background: #0c4da4; color: #fff; padding: 12px 14px; display: flex; align-items: center; }
+    .as-head .back { width: 36px; font-size: 20px; line-height: 1; }
+    .as-head .title { flex: 1; font-size: 16px; font-weight: 600; text-align: center; margin-right: 36px; }
+    .as-card { background: #fff; margin: 10px 12px 0; border-radius: 10px; padding: 14px; }
+    .as-card .top { display: flex; justify-content: space-between; font-size: 13px; color: #666; }
+    .as-card .amt { margin-top: 8px; font-size: 15px; color: #ff360c; font-weight: 600; }
+    .as-card .reason { margin-top: 6px; font-size: 13px; color: #555; line-height: 1.6; }
+    .as-card .go { margin-top: 10px; text-align: right; font-size: 13px; color: #0c4da4; }
+    .badge { font-size: 11px; border-radius: 3px; padding: 1px 6px; }
+    .badge.pending { background: #fff8e6; color: #8a6100; }
+    .badge.refunding { background: #eef4fd; color: #0c4da4; }
+    .badge.approved, .badge.completed { background: #eef7f1; color: #1a7f4b; }
+    .badge.rejected { background: #fff0eb; color: #c0392b; }
+    .empty { padding: 60px 20px; text-align: center; color: #999; font-size: 14px; }
+    .hint { margin: 12px; padding: 12px 14px; background: #f5f8ff; border: 1px solid #d8e4f8; border-radius: 10px; color: #3056a0; font-size: 12px; line-height: 1.7; }
+  </style>
+</head>
+<body class="page">
+  <div class="as-head">
+    <div class="back" onclick="history.back()">‹</div>
+    <div class="title">售后服务</div>
+  </div>
+  <div id="wrap"><div class="empty">加载中…</div></div>
+
+  <script src="/h5/js/api.js"></script>
+  <script>
+    API.renderTabBar();
+
+    if (!API.AuthAPI.signedIn()) {
+      location.replace('/h5/login.html?returnTo=' + encodeURIComponent(location.pathname));
+    }
+
+    const STATUS = {
+      pending: '待商家处理', refunding: '退款中', approved: '已同意',
+      completed: '已完成', rejected: '已拒绝'
+    };
+    const money = v => '¥' + Number(v || 0).toFixed(2);
+
+    (async () => {
+      const wrap = document.getElementById('wrap');
+      try {
+        const rows = await API.MemberAPI.refunds();
+        const items = (Array.isArray(rows) ? rows : []).sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+        if (!items.length) {
+          wrap.innerHTML = `
+            <div class="empty">暂无售后记录</div>
+            <div class="hint">需要退货退款或换货？请到「我的订单」打开对应订单，点击「申请售后」提交，商家会尽快处理。签收后 7 天内可申请无理由退换。</div>`;
+          return;
+        }
+        wrap.innerHTML = items.map(r => `
+          <div class="as-card" data-order="${API.escapeHtml(r.orderId)}">
+            <div class="top">
+              <span>${API.escapeHtml(String(r.createdAt || '').replace('T', ' ').slice(5, 16))}</span>
+              <span class="badge ${API.escapeHtml(r.status)}">${STATUS[r.status] || r.status}</span>
+            </div>
+            <div class="amt">${money(r.amount || r.refundCents / 100)}</div>
+            <div class="reason">原因：${API.escapeHtml(r.reason || '未填写')}</div>
+            <div class="go">查看订单 ›</div>
+          </div>
+        `).join('') + `
+          <div class="hint">售后进度会同步到「我的 → 意见反馈 → 消息通知」。如需补充材料，请联系客服。</div>`;
+        wrap.querySelectorAll('[data-order]').forEach(el => {
+          el.addEventListener('click', () => { location.href = '/h5/order-detail.html?id=' + encodeURIComponent(el.dataset.order); });
+        });
+      } catch (err) {
+        if (err.code === 401) { location.replace('/h5/login.html?returnTo=' + encodeURIComponent(location.pathname)); return; }
+        wrap.innerHTML = `<div class="empty">加载失败：${API.escapeHtml(err.message)}</div>`;
+      }
+    })();
+  </script>
+</body>
+</html>

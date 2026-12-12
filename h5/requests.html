@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>意见反馈</title>
+  <link rel="stylesheet" href="/h5/css/style.css">
+  <style>
+    .rq-head { position: sticky; top: 0; z-index: 12; background: #0c4da4; color: #fff; padding: 12px 14px; display: flex; align-items: center; }
+    .rq-head .back { width: 36px; font-size: 20px; line-height: 1; }
+    .rq-head .title { flex: 1; font-size: 16px; font-weight: 600; text-align: center; margin-right: 36px; }
+
+    .rq-card { background: #fff; margin: 10px 12px 0; border-radius: 10px; padding: 14px; }
+    .rq-card h3 { font-size: 14px; font-weight: 600; margin-bottom: 10px; }
+    .rq-card textarea, .rq-card input {
+      width: 100%; border: 1px solid #ececec; border-radius: 8px; padding: 10px;
+      font-size: 14px; outline: none; font-family: inherit; background: #fbfbfc;
+    }
+    .rq-card textarea { min-height: 110px; resize: vertical; line-height: 1.7; }
+    .rq-card label { display: block; font-size: 12px; color: #888; margin: 10px 0 6px; }
+    .rq-card button { width: 100%; height: 44px; margin-top: 14px; border-radius: 22px; background: #0c4da4; color: #fff; font-size: 15px; font-weight: 600; }
+    .rq-card button:disabled { opacity: .55; }
+
+    .rq-item { padding: 10px 0; border-bottom: 1px solid #f5f5f5; }
+    .rq-item:last-child { border-bottom: none; }
+    .rq-item .t { display: flex; justify-content: space-between; font-size: 13px; color: #666; }
+    .rq-item .c { margin-top: 6px; font-size: 13px; color: #444; line-height: 1.7; white-space: pre-wrap; }
+    .rq-item .reply { margin-top: 8px; background: #f5f8ff; border-radius: 6px; padding: 8px 10px; font-size: 12px; color: #3056a0; line-height: 1.6; }
+    .badge { font-size: 11px; border-radius: 3px; padding: 1px 6px; }
+    .badge.pending { background: #fff8e6; color: #8a6100; }
+    .badge.completed { background: #eef7f1; color: #1a7f4b; }
+    .empty { padding: 26px 10px; text-align: center; color: #999; font-size: 13px; }
+  </style>
+</head>
+<body class="page">
+  <div class="rq-head">
+    <div class="back" onclick="history.back()">‹</div>
+    <div class="title">意见反馈</div>
+  </div>
+
+  <div class="rq-card">
+    <h3>提交反馈</h3>
+    <label>问题描述（必填）</label>
+    <textarea id="content" maxlength="2000" placeholder="请描述你遇到的问题或建议，我们会尽快处理"></textarea>
+    <label>联系方式（选填）</label>
+    <input id="contact" maxlength="100" placeholder="手机号 / 微信号，便于回访">
+    <button id="submitBtn">提交</button>
+  </div>
+
+  <div class="rq-card">
+    <h3>我的反馈</h3>
+    <div id="requestsWrap"><div class="empty">加载中…</div></div>
+  </div>
+
+  <div class="rq-card">
+    <h3>消息通知</h3>
+    <div id="messagesWrap"><div class="empty">加载中…</div></div>
+  </div>
+
+  <script src="/h5/js/api.js"></script>
+  <script>
+    API.renderTabBar();
+
+    if (!API.AuthAPI.signedIn()) {
+      location.replace('/h5/login.html?returnTo=' + encodeURIComponent(location.pathname));
+    }
+
+    const STATUS = { pending: '待处理', processing: '处理中', completed: '已完成', rejected: '已拒绝' };
+
+    async function loadRequests() {
+      const wrap = document.getElementById('requestsWrap');
+      try {
+        const rows = await API.MemberAPI.requests();
+        const items = (Array.isArray(rows) ? rows : []).filter(r => r.type === 'feedback').sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+        if (!items.length) { wrap.innerHTML = '<div class="empty">还没有提交过反馈</div>'; return; }
+        wrap.innerHTML = items.map(r => `
+          <div class="rq-item">
+            <div class="t">
+              <span>${API.escapeHtml(String(r.createdAt || '').replace('T', ' ').slice(5, 16))}</span>
+              <span class="badge ${r.status === 'completed' ? 'completed' : 'pending'}">${STATUS[r.status] || r.status}</span>
+            </div>
+            <div class="c">${API.escapeHtml(r.content || '')}</div>
+            ${r.reply ? `<div class="reply">平台回复：${API.escapeHtml(r.reply)}</div>` : ''}
+          </div>
+        `).join('');
+      } catch (err) {
+        wrap.innerHTML = `<div class="empty">加载失败：${API.escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    async function loadMessages() {
+      const wrap = document.getElementById('messagesWrap');
+      try {
+        const rows = await API.MemberAPI.messages();
+        const items = Array.isArray(rows) ? rows : [];
+        if (!items.length) { wrap.innerHTML = '<div class="empty">暂无消息</div>'; return; }
+        wrap.innerHTML = items.slice(0, 20).map(m => `
+          <div class="rq-item">
+            <div class="t"><span>${API.escapeHtml(m.title || '通知')}</span><span>${API.escapeHtml(String(m.createdAt || '').slice(5, 16).replace('T', ' '))}</span></div>
+            <div class="c">${API.escapeHtml(m.content || '')}</div>
+          </div>
+        `).join('');
+      } catch (err) {
+        wrap.innerHTML = `<div class="empty">加载失败：${API.escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    document.getElementById('submitBtn').addEventListener('click', async () => {
+      const content = document.getElementById('content').value.trim();
+      const contact = document.getElementById('contact').value.trim();
+      if (!content) { alert('请填写问题描述'); return; }
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true; btn.textContent = '提交中...';
+      try {
+        const requestId = 'h5fb-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+        await API.MemberAPI.submitRequest({ type: 'feedback', content, contact, requestId });
+        document.getElementById('content').value = '';
+        document.getElementById('contact').value = '';
+        alert('反馈已提交，我们会尽快处理');
+        loadRequests();
+      } catch (err) {
+        alert('提交失败：' + err.message);
+      } finally {
+        btn.disabled = false; btn.textContent = '提交';
+      }
+    });
+
+    loadRequests();
+    loadMessages();
+  </script>
+</body>
+</html>

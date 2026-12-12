@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>会员中心</title>
+  <link rel="stylesheet" href="/h5/css/style.css">
+  <style>
+    .mc-head { position: sticky; top: 0; z-index: 12; background: #0c4da4; color: #fff; padding: 12px 14px; display: flex; align-items: center; }
+    .mc-head .back { width: 36px; font-size: 20px; line-height: 1; }
+    .mc-head .title { flex: 1; font-size: 16px; font-weight: 600; text-align: center; margin-right: 36px; }
+
+    .mc-profile { background: linear-gradient(160deg, #0c4da4, #2f74cf); color: #fff; padding: 16px; display: flex; align-items: center; gap: 12px; }
+    .mc-profile img { width: 52px; height: 52px; border-radius: 50%; border: 2px solid rgba(255,255,255,.85); object-fit: cover; background: #eef2f7; }
+    .mc-profile .name { font-size: 17px; font-weight: 600; }
+    .mc-profile .sub { margin-top: 4px; font-size: 12px; opacity: .88; }
+
+    .mc-card { background: #fff; margin: 10px 12px 0; border-radius: 10px; padding: 14px; }
+    .mc-card h3 { font-size: 14px; font-weight: 600; margin-bottom: 10px; }
+    .mc-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #f5f5f5; font-size: 14px; color: #222; }
+    .mc-row:last-child { border-bottom: none; }
+    .mc-row .arrow { color: #c5cbd3; font-size: 16px; }
+    .mc-card .mc-row[data-url] { cursor: pointer; }
+    .mc-card .mc-row[data-url]:active { background: #fafbfc; }
+
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .stats div { background: #f7f9fc; border-radius: 8px; padding: 10px 6px; text-align: center; }
+    .stats b { display: block; font-size: 18px; color: #0c4da4; font-family: "Roboto", Arial, sans-serif; }
+    .stats span { display: block; margin-top: 4px; font-size: 11px; color: #999; }
+
+    .mc-tabs { display: flex; background: #fff; border-bottom: 1px solid #f0f0f0; margin: 10px 0 0; }
+    .mc-tabs div { flex: 1; text-align: center; font-size: 14px; color: #666; padding: 11px 0; }
+    .mc-tabs div.active { color: #0c4da4; font-weight: 600; position: relative; }
+    .mc-tabs div.active::after { content: ""; position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: 26px; height: 2px; background: #0c4da4; border-radius: 1px; }
+
+    .person { display: flex; align-items: center; gap: 10px; background: #fff; padding: 12px 14px; border-bottom: 1px solid #f5f5f5; }
+    .person .avatar { width: 38px; height: 38px; border-radius: 50%; background: #eef4fd; color: #0c4da4; display: flex; align-items: center; justify-content: center; font-weight: 600; flex-shrink: 0; }
+    .person .meta { flex: 1; min-width: 0; }
+    .person .name { font-size: 14px; color: #222; }
+    .person .sub { margin-top: 3px; font-size: 11px; color: #999; }
+    .tag { font-size: 11px; color: #0c4da4; background: #eef4fd; border-radius: 3px; padding: 2px 6px; }
+
+    .perf-total { text-align: center; padding: 8px 0 14px; }
+    .perf-total .label { font-size: 12px; color: #999; }
+    .perf-total .value { margin-top: 6px; font-size: 32px; font-weight: 700; color: #0c4da4; font-family: "Roboto", Arial, sans-serif; }
+    .perf-split { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .perf-split div { background: #f7f9fc; border-radius: 8px; padding: 10px; text-align: center; font-size: 12px; color: #777; }
+    .perf-split b { display: block; margin-top: 4px; font-size: 16px; color: #222; font-family: "Roboto", Arial, sans-serif; }
+    table.perf { width: 100%; border-collapse: collapse; font-size: 12px; }
+    table.perf th, table.perf td { padding: 8px 4px; border-bottom: 1px solid #f3f3f3; text-align: right; color: #555; }
+    table.perf th:first-child, table.perf td:first-child { text-align: left; color: #222; }
+    table.perf th { color: #999; font-weight: 400; }
+    table.perf tr.total td { font-weight: 600; color: #0c4da4; border-bottom: none; }
+
+    .msg { background: #fff; margin: 10px 12px 0; border-radius: 10px; padding: 14px; }
+    .msg .t { font-size: 14px; font-weight: 600; color: #222; }
+    .msg .c { margin-top: 6px; font-size: 13px; color: #666; line-height: 1.6; white-space: pre-wrap; }
+    .msg .time { margin-top: 8px; font-size: 11px; color: #aaa; }
+
+    .field { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid #f5f5f5; font-size: 14px; }
+    .field label { flex-shrink: 0; width: 76px; color: #666; }
+    .field input { flex: 1; min-width: 0; font-size: 14px; color: #222; text-align: right; }
+    .field .code-btn { flex-shrink: 0; font-size: 12px; color: #0c4da4; border: 1px solid #0c4da4; border-radius: 14px; padding: 5px 10px; }
+    .field .code-btn:disabled { color: #aaa; border-color: #ddd; }
+    .mc-btn { width: 100%; height: 42px; margin-top: 14px; border-radius: 21px; background: #0c4da4; color: #fff; font-size: 15px; font-weight: 600; }
+    .mc-btn:disabled { background: #ccc; }
+    .mc-btn.ghost { background: #f2f4f5; color: #333; }
+    .hint { padding: 6px 0; font-size: 12px; color: #999; line-height: 1.6; }
+    .empty { padding: 50px 20px; text-align: center; color: #999; font-size: 13px; }
+    .err { padding: 10px 2px 0; font-size: 12px; color: #c0392b; }
+  </style>
+</head>
+<body class="page" style="padding-bottom:80px;">
+  <div class="mc-head">
+    <div class="back" onclick="history.back()">‹</div>
+    <div class="title" id="pageTitle">会员中心</div>
+  </div>
+  <div id="wrap"><div class="empty">加载中…</div></div>
+
+  <script src="/h5/js/api.js"></script>
+  <script>
+    API.renderTabBar();
+
+    if (!API.AuthAPI.signedIn()) {
+      location.replace('/h5/login.html?returnTo=' + encodeURIComponent(location.pathname + location.search));
+    }
+
+    const TITLES = {
+      settings: '设置', friends: '客户中心', performance: '业绩统计',
+      messages: '消息中心', support: '客服中心', security: '账户与安全', about: '关于',
+      activate: '会员激活'
+    };
+    const view = TITLES[API.getQuery('view')] ? API.getQuery('view') : 'settings';
+    document.title = TITLES[view];
+    document.getElementById('pageTitle').textContent = TITLES[view];
+
+    const wrap = document.getElementById('wrap');
+    const money = value => Number(value || 0).toFixed(2);
+    const time = value => String(value || '').replace('T', ' ').slice(0, 16);
+    const mask = phone => String(phone || '').replace(/^(\d{3})\d{4}(\d{4})$/, '$1****$2');
+
+    let center = null;
+    let profile = null;
+    let shop = null;
+    let staffStores = [];
+
+    async function load() {
+      try {
+        const [c, p, s, staff] = await Promise.all([
+          API.MemberAPI.center().catch(() => null),
+          API.MemberAPI.profile(),
+          API.ShopAPI.profile().catch(() => null),
+          API.MemberAPI.staffStores().catch(() => null)
+        ]);
+        center = c; profile = p; shop = s;
+        staffStores = (staff && staff.stores) || [];
+        render();
+      } catch (err) {
+        if (err.code === 401) { location.replace('/h5/login.html?returnTo=' + encodeURIComponent(location.pathname + location.search)); return; }
+        wrap.innerHTML = `<div class="empty">加载失败：${API.escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function profileHead() {
+      const p = (center && center.profile) || (profile && profile.profile) || {};
+      const avatar = p.avatar ? '/api/member/media/' + p.avatar : '/h5/assets/account-avatar.png';
+      return `<div class="mc-profile">
+        <img src="${API.escapeHtml(avatar)}" alt="" onerror="this.src='/h5/assets/account-avatar.png'">
+        <div>
+          <div class="name">${API.escapeHtml(p.name || '会员')}</div>
+          <div class="sub">${API.escapeHtml(p.memberId || '')} · ${API.escapeHtml(p.level || '普通会员')}</div>
+        </div>
+      </div>`;
+    }
+
+    function rowsHtml(rows) {
+      return rows.map(r => `<div class="mc-row" data-url="${API.escapeHtml(r.url)}"><span>${API.escapeHtml(r.name)}</span><span class="arrow">›</span></div>`).join('');
+    }
+
+    function bindRows() {
+      document.querySelectorAll('.mc-row[data-url]').forEach(el => {
+        el.addEventListener('click', () => {
+          const url = el.dataset.url;
+          location.href = url.startsWith('?') ? '/h5/member-center.html' + url : url;
+        });
+      });
+    }
+
+    function renderSettings() {
+      const rows = [];
+      if (center && center.gate && center.gate.needInvite) rows.push({ name: '会员激活', url: '?view=activate' });
+      rows.push(
+        { name: '个人资料', url: '/h5/profile.html' },
+        { name: '我的钱包', url: '/h5/wallet.html' },
+        { name: '我的权益包', url: '/h5/entitlements.html' },
+        { name: '拼团中心', url: '/h5/group.html' },
+        { name: '收货地址', url: '/h5/addresses.html' },
+        { name: '客户中心', url: '?view=friends' },
+        { name: '业绩统计', url: '?view=performance' },
+        { name: '消息中心', url: '?view=messages' },
+        { name: '公告', url: '/h5/announcement.html' },
+        { name: '客服中心', url: '?view=support' },
+        { name: '账户与安全', url: '?view=security' }
+      );
+      if (profile && profile.hasOfflineMerchant) rows.push({ name: '商家中心', url: '/h5/merchant.html' });
+      if (staffStores.length) rows.push({ name: '核销台', url: '/h5/staff.html' });
+      rows.push({ name: '关于', url: '?view=about' });
+      rows.push({ name: '用户协议', url: '/h5/agreement.html?type=terms' });
+      wrap.innerHTML = `${profileHead()}
+        <div class="mc-card" style="padding:0 14px;">${rowsHtml(rows)}</div>
+        <div class="mc-card"><button class="mc-btn ghost" id="logoutBtn">退出登录</button></div>`;
+      bindRows();
+      document.getElementById('logoutBtn').addEventListener('click', async () => {
+        await API.AuthAPI.logout();
+        location.href = '/h5/login.html';
+      });
+    }
+
+    function renderFriends() {
+      const stats = (center && center.customerStats) || {};
+      const friends = (center && center.friends) || [];
+      const customers = (center && center.customers) || [];
+      let tab = 'friends';
+      const perf = (center && center.customerPerformance) || {};
+
+      function listHtml() {
+        const rows = tab === 'friends' ? friends : customers;
+        if (!rows.length) return '<div class="empty">暂无数据</div>';
+        return rows.map(r => `<div class="person">
+          <div class="avatar">${API.escapeHtml(String(r.name || '会').slice(0, 1))}</div>
+          <div class="meta">
+            <div class="name">${API.escapeHtml(r.name || '会员')}</div>
+            <div class="sub">${API.escapeHtml(r.memberId || '')} · ${API.escapeHtml(r.level || '普通会员')}${r.relationDepth ? ' · 第' + r.relationDepth + '级' : ''}</div>
+          </div>
+        </div>`).join('');
+      }
+
+      wrap.innerHTML = `<div class="mc-card">
+          <h3>客户概览</h3>
+          <div class="stats">
+            <div><b>${Number(stats.effectiveFriends || 0)}</b><span>好友</span></div>
+            <div><b>${Number(stats.effectiveCustomers || 0)}</b><span>客户</span></div>
+            <div><b>${money(perf.total)}</b><span>累计业绩(元)</span></div>
+          </div>
+        </div>
+        <div class="mc-tabs">
+          <div data-tab="friends" class="active">好友(${friends.length}人)</div>
+          <div data-tab="customers">客户(${customers.length}人)</div>
+        </div>
+        <div id="people">${listHtml()}</div>`;
+
+      document.querySelectorAll('.mc-tabs div').forEach(el => {
+        el.addEventListener('click', () => {
+          tab = el.dataset.tab;
+          document.querySelectorAll('.mc-tabs div').forEach(x => x.classList.toggle('active', x === el));
+          document.getElementById('people').innerHTML = listHtml();
+        });
+      });
+    }
+
+    function renderPerformance() {
+      const perf = (center && center.customerPerformance) || {};
+      const areas = Object.values(perf.byArea || {});
+      const totals = perf.totals || {};
+      wrap.innerHTML = `<div class="mc-card">
+          <div class="perf-total">
+            <div class="label">累计总业绩（元）</div>
+            <div class="value">${money(perf.total)}</div>
+          </div>
+          <div class="perf-split">
+            <div>本人<b>${money(perf.self)}</b></div>
+            <div>有效客户<b>${money(perf.customers)}</b></div>
+          </div>
+          <table class="perf">
+            <thead><tr><th>板块</th><th>本人</th><th>客户</th><th>合计</th></tr></thead>
+            <tbody>
+              ${areas.map(r => `<tr><td>${API.escapeHtml(r.label)}</td><td>${money(r.self && r.self.net)}</td><td>${money(r.customers && r.customers.net)}</td><td>${money(r.net)}</td></tr>`).join('')}
+              <tr class="total"><td>总计</td><td>${money(totals.self && totals.self.net)}</td><td>${money(totals.customers && totals.customers.net)}</td><td>${money(totals.net)}</td></tr>
+            </tbody>
+          </table>
+          <div class="hint">仅统计渠道实收现金，扣除已退本金；抵扣券、奖励、好物优选与易货交易不计入。</div>
+        </div>`;
+    }
+
+    async function renderMessages() {
+      wrap.innerHTML = '<div class="empty">加载中…</div>';
+      try {
+        const rows = await API.MemberAPI.messages();
+        if (!rows.length) { wrap.innerHTML = '<div class="empty">暂无消息</div>'; return; }
+        wrap.innerHTML = rows.map(r => `<div class="msg">
+          <div class="t">${API.escapeHtml(r.title || '消息')}</div>
+          <div class="c">${API.escapeHtml(r.content || '')}</div>
+          <div class="time">${API.escapeHtml(time(r.createdAt))}</div>
+        </div>`).join('');
+      } catch (err) {
+        wrap.innerHTML = `<div class="empty">加载失败：${API.escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function renderSupport() {
+      const s = shop || {};
+      wrap.innerHTML = `${profileHead()}
+        <div class="mc-card">
+          <h3>${API.escapeHtml(s.shopname || '渔洲易选商城')}</h3>
+          ${s.servicePhone ? `<div class="mc-row"><span>客服电话</span><a href="tel:${API.escapeHtml(s.servicePhone)}" style="color:#0c4da4;">${API.escapeHtml(s.servicePhone)}</a></div>` : ''}
+          ${s.hours ? `<div class="mc-row"><span>营业时间</span><span>${API.escapeHtml(s.hours)}</span></div>` : ''}
+          ${s.address ? `<div class="mc-row"><span>经营地址</span><span style="max-width:65%;text-align:right;">${API.escapeHtml(s.address)}</span></div>` : ''}
+          <div class="mc-row" data-url="/h5/requests.html"><span>意见反馈</span><span class="arrow">›</span></div>
+          <div class="mc-row" data-url="/h5/agreement.html?type=terms"><span>用户协议</span><span class="arrow">›</span></div>
+        </div>`;
+      bindRows();
+    }
+
+    function renderSecurity() {
+      const phone = (profile && profile.profile && profile.profile.phone) || (center && center.profile && center.profile.phone) || '';
+      wrap.innerHTML = `<div class="mc-card">
+          <div class="mc-row"><span>当前手机号</span><span>${phone ? API.escapeHtml(mask(phone)) : '未绑定'}</span></div>
+          <div class="field"><label>新手机号</label><input id="newPhone" type="tel" maxlength="11" placeholder="请输入 11 位手机号"></div>
+          <div class="field"><label>验证码</label><input id="newCode" type="tel" maxlength="6" placeholder="6 位验证码"><button class="code-btn" id="sendBtn">获取验证码</button></div>
+          <div class="err" id="err"></div>
+          <button class="mc-btn" id="bindBtn">保存新号码</button>
+          <div class="hint">手机号用于登录、订单通知与客服回访。修改后已保存的收货地址不会自动变更。</div>
+        </div>`;
+
+      let countdown = 0;
+      const sendBtn = document.getElementById('sendBtn');
+      const errEl = document.getElementById('err');
+      sendBtn.addEventListener('click', async () => {
+        const phone2 = document.getElementById('newPhone').value.trim();
+        if (!/^1[3-9]\d{9}$/.test(phone2)) { errEl.textContent = '请输入正确的手机号'; return; }
+        errEl.textContent = '';
+        sendBtn.disabled = true; sendBtn.textContent = '发送中...';
+        try {
+          const result = await API.AuthAPI.sendCode(phone2);
+          countdown = 60;
+          let timer = null;
+          const tick = () => {
+            if (countdown <= 0) { clearInterval(timer); sendBtn.disabled = false; sendBtn.textContent = '获取验证码'; return; }
+            sendBtn.textContent = countdown + ' 秒后重发'; countdown--;
+          };
+          tick();
+          timer = setInterval(tick, 1000);
+          if (result && result.dev) errEl.textContent = '联调模式：验证码见服务端日志';
+        } catch (err) {
+          sendBtn.disabled = false; sendBtn.textContent = '获取验证码';
+          errEl.textContent = err.message;
+        }
+      });
+
+      const bindBtn = document.getElementById('bindBtn');
+      bindBtn.addEventListener('click', async () => {
+        const phone2 = document.getElementById('newPhone').value.trim();
+        const code = document.getElementById('newCode').value.trim();
+        if (!/^1[3-9]\d{9}$/.test(phone2)) { errEl.textContent = '请输入正确的手机号'; return; }
+        if (!/^\d{6}$/.test(code)) { errEl.textContent = '请输入 6 位验证码'; return; }
+        errEl.textContent = '';
+        bindBtn.disabled = true; bindBtn.textContent = '保存中...';
+        try {
+          const result = await API.MemberAPI.bindPhoneCode(phone2, code);
+          if (result && result.token) API.AuthAPI.setToken(result.token);
+          alert(result && result.merged ? '手机号已绑定，账号已合并' : '手机号已更新');
+          await load();
+        } catch (err) {
+          errEl.textContent = err.message;
+          bindBtn.disabled = false; bindBtn.textContent = '保存新号码';
+        }
+      });
+    }
+
+    function renderAbout() {
+      const s = shop || {};
+      wrap.innerHTML = `<div class="mc-card" style="text-align:center;padding:26px 14px;">
+          <img src="/h5/assets/brand-yuzhou.png" alt="" style="width:64px;height:64px;object-fit:contain;" onerror="this.style.display='none'">
+          <div style="margin-top:10px;font-size:17px;font-weight:600;color:#222;">${API.escapeHtml(s.shopname || '渔洲易选商城')}</div>
+          <div class="hint">H5 商城 · 与小程序账号互通</div>
+        </div>
+        <div class="mc-card" style="padding:0 14px;">
+          ${s.servicePhone ? `<div class="mc-row" data-url="tel:${API.escapeHtml(s.servicePhone)}"><span>客服电话</span><span>${API.escapeHtml(s.servicePhone)}</span></div>` : ''}
+          ${s.address ? `<div class="mc-row"><span>经营地址</span><span style="max-width:65%;text-align:right;">${API.escapeHtml(s.address)}</span></div>` : ''}
+          <div class="mc-row" data-url="/h5/requests.html"><span>意见反馈</span><span class="arrow">›</span></div>
+          <div class="mc-row" data-url="/h5/agreement.html?type=terms"><span>用户协议</span><span class="arrow">›</span></div>
+          <div class="mc-row" data-url="/h5/agreement.html?type=privacy"><span>隐私政策</span><span class="arrow">›</span></div>
+        </div>`;
+      bindRows();
+    }
+
+    function renderActivate() {
+      const gate = (center && center.gate) || {};
+      const needInvite = gate.needInvite !== false;
+      wrap.innerHTML = `<div class="mc-card">
+          <h3>会员身份</h3>
+          <div class="mc-row"><span>当前状态</span><span>${API.escapeHtml(gate.consumerStatusLabel || (needInvite ? '待激活' : '已激活'))}</span></div>
+          ${needInvite ? `
+            <div class="hint">输入推荐人分享的邀请码完成激活，激活后即可下单购买。</div>
+            <form id="activateForm" style="margin-top:8px;">
+              <div class="field"><label>邀请码</label><input id="inviteCode" maxlength="40" placeholder="请输入邀请码" autocomplete="off"></div>
+              <div class="err" id="err"></div>
+              <button class="mc-btn" type="submit">立即激活</button>
+            </form>` : `
+            <div class="hint">你的会员身份已激活，可以正常下单。</div>
+            <button class="mc-btn ghost" id="backBtn">返回</button>`}
+        </div>
+        <div class="mc-card">
+          <h3>激活说明</h3>
+          <div class="hint" style="padding:0;color:#666;">通过推荐人的二维码或邀请链接注册的账号会自动激活；如果注册时没有填写邀请码，可在这里补填。<br>如邀请码无效或无法激活，请联系推荐人或平台客服。</div>
+        </div>`;
+
+      const form = document.getElementById('activateForm');
+      const backBtn = document.getElementById('backBtn');
+      if (backBtn) backBtn.addEventListener('click', () => { location.href = '/h5/member-center.html?view=settings'; });
+      if (!form) return;
+      form.addEventListener('submit', async e => {
+        e.preventDefault();
+        const errEl = document.getElementById('err');
+        const code = document.getElementById('inviteCode').value.trim();
+        const btn = form.querySelector('button[type=submit]');
+        errEl.textContent = '';
+        if (!code) { errEl.textContent = '请输入邀请码'; return; }
+        btn.disabled = true; btn.textContent = '激活中...';
+        try {
+          const result = await API.MemberAPI.bindInvitation(code);
+          alert(result && result.inviterName ? '激活成功，推荐人：' + result.inviterName : '激活成功');
+          await load();
+        } catch (err) {
+          errEl.textContent = err.message;
+          btn.disabled = false; btn.textContent = '立即激活';
+        }
+      });
+    }
+
+    function render() {
+      if (view === 'activate') return renderActivate();
+      if (view === 'friends') return renderFriends();
+      if (view === 'performance') return renderPerformance();
+      if (view === 'messages') return renderMessages();
+      if (view === 'support') return renderSupport();
+      if (view === 'security') return renderSecurity();
+      if (view === 'about') return renderAbout();
+      return renderSettings();
+    }
+
+    load();
+  </script>
+</body>
+</html>

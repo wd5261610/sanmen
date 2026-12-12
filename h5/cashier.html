@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>收银台</title>
+  <link rel="stylesheet" href="/h5/css/style.css">
+  <style>
+    .cz-head { position: sticky; top: 0; z-index: 12; background: #0c4da4; color: #fff; padding: 12px 14px; display: flex; align-items: center; }
+    .cz-head .back { width: 36px; font-size: 20px; line-height: 1; }
+    .cz-head .title { flex: 1; font-size: 16px; font-weight: 600; text-align: center; margin-right: 36px; }
+
+    .cz-amount { background: linear-gradient(135deg, #0c4da4, #1e66c7); color: #fff; padding: 26px 16px 30px; text-align: center; }
+    .cz-amount .label { font-size: 13px; opacity: .85; }
+    .cz-amount .value { margin-top: 8px; font-size: 34px; font-weight: 700; letter-spacing: .5px; }
+    .cz-amount .order { margin-top: 8px; font-size: 12px; opacity: .8; }
+
+    .cz-card { background: #fff; margin: 10px 12px 0; border-radius: 10px; padding: 14px; }
+    .cz-card h3 { font-size: 14px; font-weight: 600; color: #333; margin-bottom: 6px; }
+
+    .cz-method { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid #f4f4f4; }
+    .cz-method:last-child { border-bottom: none; }
+    .cz-method .name { flex: 1; min-width: 0; }
+    .cz-method .name b { display: block; font-size: 14px; color: #222; font-weight: 600; }
+    .cz-method .name span { display: block; margin-top: 3px; font-size: 12px; color: #999; }
+    .cz-method .dot { width: 18px; height: 18px; border-radius: 50%; border: 1px solid #c8c8c8; flex-shrink: 0; position: relative; }
+    .cz-method.on .dot { border-color: #0c4da4; }
+    .cz-method.on .dot::after { content: ''; position: absolute; left: 3px; top: 3px; width: 10px; height: 10px; border-radius: 50%; background: #0c4da4; }
+    .cz-method.off { opacity: .55; }
+    .cz-method .tag { font-size: 11px; color: #9a6b00; background: #fff5d6; border-radius: 9px; padding: 2px 8px; flex-shrink: 0; }
+
+    .cz-row { display: flex; justify-content: space-between; font-size: 13px; color: #666; padding: 5px 0; }
+    .cz-note { margin: 10px 12px 0; font-size: 12px; color: #999; line-height: 1.7; padding: 0 4px; }
+    .cz-alert { margin: 10px 12px 0; background: #fff7e6; color: #9a6b00; border-radius: 8px; padding: 12px; font-size: 13px; line-height: 1.6; }
+    .cz-error { margin: 10px 12px 0; background: #fdecec; color: #c5131c; border-radius: 8px; padding: 12px; font-size: 13px; line-height: 1.6; display: none; }
+
+    .cz-bar { position: fixed; left: 0; right: 0; bottom: 60px; background: #fff; border-top: 1px solid #eee; padding: 10px 12px; display: flex; align-items: center; gap: 12px; }
+    .cz-bar .sum { flex: 1; font-size: 13px; color: #666; }
+    .cz-bar .sum b { color: #ff360c; font-size: 20px; margin-left: 4px; }
+    .cz-bar button { width: 140px; height: 44px; border-radius: 22px; background: #df1119; color: #fff; font-size: 16px; font-weight: 600; }
+    .cz-bar button:disabled { background: #c9c9c9; }
+    .empty { padding: 60px 20px; text-align: center; color: #999; font-size: 14px; }
+  </style>
+</head>
+<body class="page" style="padding-bottom:130px;">
+  <div class="cz-head">
+    <div class="back" onclick="history.back()">‹</div>
+    <div class="title">收银台</div>
+  </div>
+
+  <div id="wrap"><div class="empty">加载中…</div></div>
+  <div class="cz-error" id="errBox"></div>
+  <div class="cz-bar" id="bar" style="display:none;">
+    <div class="sum">应付<b id="barAmount">¥0.00</b></div>
+    <button id="payBtn">确认支付</button>
+  </div>
+
+  <script src="/h5/js/api.js"></script>
+  <script>
+    API.renderTabBar();
+
+    const orderId = API.getQuery('id');
+    const money = cents => '¥' + (Number(cents || 0) / 100).toFixed(2);
+    let order = null;
+    let channel = 'wechat';
+    let paying = false;
+
+    function showError(text) {
+      const box = document.getElementById('errBox');
+      box.textContent = text || '';
+      box.style.display = text ? 'block' : 'none';
+    }
+
+    async function load() {
+      const wrap = document.getElementById('wrap');
+      if (!orderId) { wrap.innerHTML = '<div class="empty">缺少订单号</div>'; return; }
+      try {
+        order = await API.MemberAPI.order(orderId);
+        if (order.state !== 'unpaid') {
+          location.replace('/h5/pay-result.html?orderId=' + encodeURIComponent(orderId));
+          return;
+        }
+        render();
+      } catch (err) {
+        if (err.code === 401) { location.href = '/h5/login.html?returnTo=' + encodeURIComponent(location.pathname + location.search); return; }
+        wrap.innerHTML = '<div class="empty">加载失败：' + API.escapeHtml(err.message) + '</div>';
+      }
+    }
+
+    function payableCents() {
+      return Number.isInteger(order.orderAmountCents) ? Number(order.orderAmountCents) : Number(order.totalCents || 0);
+    }
+
+    function render() {
+      const amount = payableCents();
+      const pending = order.reviewStatus === 'pending';
+      const quantity = (order.items || []).reduce((sum, item) => sum + Number(item.quantity || 0), 0);
+      document.getElementById('wrap').innerHTML = `
+        <div class="cz-amount">
+          <div class="label">${pending ? '待审核金额' : '应付金额'}</div>
+          <div class="value">${money(amount)}</div>
+          <div class="order">订单号 ${API.escapeHtml(order.id)}</div>
+        </div>
+
+        ${pending ? '<div class="cz-alert">该订单触发平台风控规则，需人工审核通过后才能支付。审核一般在工作时间内完成，请稍后在订单详情查看。</div>' : ''}
+
+        <div class="cz-card">
+          <h3>选择支付方式</h3>
+          <div class="cz-method ${pending ? 'off' : 'on'}" data-method="wechat" id="methodWechat">
+            <div class="dot"></div>
+            <div class="name"><b>微信支付</b><span>微信内自动拉起支付，安全快捷</span></div>
+          </div>
+          <div class="cz-method off" data-method="bank" id="methodBank">
+            <div class="dot"></div>
+            <div class="name"><b>银行卡快捷支付</b><span>支持储蓄卡、信用卡，开通后可用</span></div>
+            <div class="tag">即将开放</div>
+          </div>
+        </div>
+
+        <div class="cz-card">
+          <h3>订单信息</h3>
+          <div class="cz-row"><span>商品件数</span><span>${quantity} 件</span></div>
+          <div class="cz-row"><span>配送方式</span><span>${order.fulfillment === 'pickup' ? '到店自提' : '快递配送'}</span></div>
+          <div class="cz-row"><span>应付金额</span><span>${money(amount)}</span></div>
+        </div>
+
+        <div class="cz-note">支付由平台合作支付机构提供，页面不会保存你的银行卡号与支付密码。支付完成后请在结果页确认到账。</div>
+        <div class="cz-alert" id="envHint" style="display:none;">当前是浏览器环境，微信支付需要在微信内或渔洲易选 App 内完成。银行卡快捷支付开通后可直接在此页面支付。</div>
+      `;
+
+      document.getElementById('bar').style.display = 'flex';
+      document.getElementById('barAmount').textContent = money(amount);
+      const payBtn = document.getElementById('payBtn');
+      payBtn.disabled = pending;
+      payBtn.textContent = pending ? '等待审核' : '确认支付';
+
+      if (!/MicroMessenger/i.test(navigator.userAgent) && !(window.APP_BRIDGE && typeof window.APP_BRIDGE.pay === 'function')) {
+        document.getElementById('envHint').style.display = 'block';
+      }
+
+      document.getElementById('methodBank').addEventListener('click', () => {
+        alert('银行卡快捷支付正在开通中，敬请期待。');
+      });
+      document.getElementById('methodWechat').addEventListener('click', () => {
+        if (pending) return;
+        channel = 'wechat';
+      });
+      payBtn.addEventListener('click', pay);
+    }
+
+    async function pay() {
+      if (paying || !order || order.state !== 'unpaid') return;
+      if (order.reviewStatus === 'pending') { showError('该订单需平台人工审核通过后再支付'); return; }
+      paying = true;
+      showError('');
+      const btn = document.getElementById('payBtn');
+      btn.disabled = true;
+      btn.textContent = '发起支付…';
+      try {
+        const payData = await API.MemberAPI.h5prepay(order.id, channel);
+        API.startPay(payData);
+        setTimeout(() => {
+          location.href = '/h5/pay-result.html?orderId=' + encodeURIComponent(order.id);
+        }, 1200);
+      } catch (err) {
+        showError('发起支付失败：' + err.message);
+        paying = false;
+        btn.disabled = false;
+        btn.textContent = '确认支付';
+      }
+    }
+
+    load();
+  </script>
+</body>
+</html>

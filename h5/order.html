@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>确认订单</title>
+  <link rel="stylesheet" href="/h5/css/style.css">
+  <style>
+    .ck-head { position: sticky; top: 0; z-index: 12; background: #0c4da4; color: #fff; padding: 12px 14px; display: flex; align-items: center; }
+    .ck-head .back { width: 36px; font-size: 20px; line-height: 1; }
+    .ck-head .title { flex: 1; font-size: 16px; font-weight: 600; text-align: center; margin-right: 36px; }
+
+    .ck-card { background: #fff; margin: 10px 12px 0; border-radius: 10px; padding: 14px; }
+    .ck-card h3 { font-size: 14px; font-weight: 600; color: #333; margin-bottom: 10px; }
+
+    .addr-box { display: flex; align-items: center; gap: 10px; }
+    .addr-box .icon { width: 34px; height: 34px; border-radius: 50%; background: #eef4fd; color: #0c4da4; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .addr-box .info { flex: 1; min-width: 0; }
+    .addr-box .line1 { font-size: 14px; color: #222; }
+    .addr-box .line2 { margin-top: 4px; font-size: 12px; color: #888; line-height: 1.5; }
+    .addr-box .arrow { color: #ccc; flex-shrink: 0; }
+
+    .ck-item { display: flex; gap: 10px; }
+    .ck-item img { width: 72px; height: 72px; border-radius: 6px; object-fit: cover; background: #f0f0f0; }
+    .ck-item .meta { flex: 1; min-width: 0; }
+    .ck-item .name { font-size: 14px; color: #222; line-height: 1.4; }
+    .ck-item .sku { margin-top: 4px; font-size: 12px; color: #999; }
+    .ck-item .price { margin-top: 6px; color: #ff360c; font-weight: 600; font-size: 14px; }
+
+    .fulfill { display: flex; gap: 8px; }
+    .fulfill div { flex: 1; text-align: center; font-size: 13px; padding: 9px 0; border-radius: 8px; background: #f5f7fa; color: #666; }
+    .fulfill div.active { background: #e8f0fb; color: #0c4da4; font-weight: 600; }
+
+    .row { display: flex; justify-content: space-between; font-size: 13px; color: #666; padding: 5px 0; }
+    .row .v { color: #222; }
+    .row .v.red { color: #ff360c; }
+    .row.total { border-top: 1px solid #f2f2f2; margin-top: 6px; padding-top: 10px; font-size: 14px; }
+    .row.total b { color: #ff360c; font-size: 18px; }
+    .note { margin-top: 8px; font-size: 12px; color: #8a6100; background: #fff8e6; border: 1px solid #f3dca6; border-radius: 6px; padding: 8px 10px; line-height: 1.6; }
+    .shortage { margin-top: 8px; font-size: 12px; color: #c0392b; }
+
+    .ck-bar { position: fixed; left: 0; right: 0; bottom: 60px; background: #fff; border-top: 1px solid #eee; padding: 10px 12px; display: flex; align-items: center; gap: 12px; }
+    .ck-bar .sum { flex: 1; font-size: 13px; color: #666; }
+    .ck-bar .sum b { color: #ff360c; font-size: 20px; }
+    .ck-bar button { width: 140px; height: 44px; border-radius: 22px; background: #df1119; color: #fff; font-size: 16px; font-weight: 600; }
+    .ck-bar button:disabled { background: #ccc; }
+    .empty { padding: 60px 20px; text-align: center; color: #999; font-size: 14px; }
+  </style>
+</head>
+<body class="page" style="padding-bottom:130px;">
+  <div class="ck-head">
+    <div class="back" onclick="history.back()">‹</div>
+    <div class="title">确认订单</div>
+  </div>
+  <div id="wrap"><div class="empty">加载中…</div></div>
+  <div class="ck-bar" id="bar" style="display:none;">
+    <div class="sum">合计 <b id="sumText">¥0.00</b></div>
+    <button id="submitBtn">提交订单</button>
+  </div>
+
+  <script src="/h5/js/api.js"></script>
+  <script>
+    API.renderTabBar();
+
+    // 下单必须登录
+    if (!API.AuthAPI.signedIn()) {
+      location.replace('/h5/login.html?returnTo=' + encodeURIComponent(location.pathname + location.search));
+    }
+
+    const productId = API.getQuery('productId');
+    const skuId = API.getQuery('skuId');
+    let quantity = Number(API.getQuery('qty') || 1);
+    if (!Number.isInteger(quantity) || quantity < 1) quantity = 1;
+
+    let quote = null;
+    let addresses = [];
+    let addressId = localStorage.getItem('checkout_address') || '';
+    let pickupPoints = [];
+    let pickupPointId = '';
+    let pickupContactName = '';
+    let pickupContactPhone = '';
+    let fulfillment = '';
+    // 报价和下单共用同一个 requestId，随机立减金额才会锁死，不会刷新一次变一次。
+    const requestId = 'h5-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+
+    const money = v => '¥' + Number(v || 0).toFixed(2);
+
+    async function loadAddresses() {
+      try {
+        addresses = await API.MemberAPI.addresses();
+        if (!addresses.length) { addressId = ''; return; }
+        if (!addresses.find(a => a.id === addressId)) {
+          const def = addresses.find(a => a.isDefault) || addresses[0];
+          addressId = def.id;
+        }
+      } catch (e) { /* 地址加载失败不阻断报价 */ }
+    }
+
+    async function loadPickupPoints() {
+      try {
+        pickupPoints = await API.api('/api/member/pickup/points') || [];
+        if (!pickupPoints.some(p => p.id === pickupPointId)) pickupPointId = pickupPoints[0]?.id || '';
+        const def = addresses.find(a => a.id === addressId) || addresses.find(a => a.isDefault) || addresses[0];
+        if (!pickupContactName) pickupContactName = def?.name || '';
+        if (!pickupContactPhone) pickupContactPhone = def?.phone || '';
+      } catch (e) { pickupPoints = []; }
+    }
+
+    async function loadQuote() {
+      const wrap = document.getElementById('wrap');
+      try {
+        quote = await API.MemberAPI.quote({
+          productId, quantity, skuId, fulfillment: fulfillment || undefined, addressId: addressId || undefined,
+          pickupPointId: pickupPointId || undefined, pickupContact: { name: pickupContactName, phone: pickupContactPhone }, requestId
+        });
+        if (!fulfillment) fulfillment = quote.fulfillment || 'delivery';
+        render();
+      } catch (err) {
+        if (err.code === 401) { location.href = '/h5/login.html?returnTo=' + encodeURIComponent(location.pathname + location.search); return; }
+        wrap.innerHTML = `<div class="empty">加载失败：${API.escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function render() {
+      const q = quote;
+      const pay = q.payment || {};
+      const addr = addresses.find(a => a.id === addressId);
+      const needAddress = fulfillment === 'delivery';
+      const simple = q.orderAmountOnly === true && Number.isInteger(q.orderAmountCents);
+      const payRows = [];
+
+      if (!simple) {
+        if (pay.electronicRequired && Number(String(pay.electronicRequired).replace(/[^\d.]/g, '')) > 0) {
+          payRows.push(`<div class="row"><span>抵扣券抵扣</span><span class="v red">-${API.escapeHtml(pay.electronicRequired)}</span></div>`);
+        }
+        if (pay.voucherApplied && Number(String(pay.voucherApplied).replace(/[^\d.]/g, '')) > 0) {
+          payRows.push(`<div class="row"><span>消费券抵扣</span><span class="v red">-${API.escapeHtml(pay.voucherApplied)}</span></div>`);
+        }
+        if (Number(pay.cashRequired || 0) > 0) {
+          payRows.push(`<div class="row"><span>应付现金</span><span class="v red">¥${API.escapeHtml(pay.cashRequired)}</span></div>`);
+        }
+        if (Number(q.randomDiscountCents || 0) > 0) {
+          payRows.push(`<div class="row"><span>惊喜立减</span><span class="v red">-${money(q.randomDiscountCents / 100)}</span></div>`);
+        }
+      }
+
+      document.getElementById('wrap').innerHTML = `
+        ${needAddress ? `
+        <div class="ck-card" id="addrCard">
+          <div class="addr-box">
+            <div class="icon">📍</div>
+            <div class="info">
+              ${addr
+                ? `<div class="line1">${API.escapeHtml(addr.name)} ${API.escapeHtml(addr.phone)}</div><div class="line2">${API.escapeHtml(addr.address)}</div>`
+                : `<div class="line1">请选择收货地址</div><div class="line2">配送订单需要完整收货地址</div>`}
+            </div>
+            <div class="arrow">›</div>
+          </div>
+        </div>` : ''}
+
+        <div class="ck-card">
+          <h3>商品</h3>
+          <div class="ck-item">
+            <img src="${API.escapeHtml(API.toAssetUrl(q.image || ''))}" alt="" onerror="this.style.background='#f0f0f0'">
+            <div class="meta">
+              <div class="name">${API.escapeHtml(q.name)}</div>
+              <div class="sku">${API.escapeHtml(q.skuName || '常规')} · 数量 ${q.quantity}</div>
+              <div class="price">${money(q.unitPrice)}</div>
+            </div>
+          </div>
+        </div>
+
+        ${q.pickupAllowed ? `
+        <div class="ck-card">
+          <h3>配送方式</h3>
+          <div class="fulfill">
+            <div class="${fulfillment === 'pickup' ? 'active' : ''}" data-f="pickup">到店自提</div>
+            <div class="${fulfillment === 'delivery' ? 'active' : ''}" data-f="delivery">快递配送</div>
+          </div>
+        </div>` : ''}
+
+        ${fulfillment === 'pickup' ? `
+        <div class="ck-card">
+          <h3>自提门店</h3>
+          ${pickupPoints.length ? `<select id="pickupPoint" style="width:100%;padding:9px;border:1px solid #e5e5e5;border-radius:8px;font-size:14px;">
+            ${pickupPoints.map(p => `<option value="${API.escapeHtml(p.id)}" ${p.id === pickupPointId ? 'selected' : ''}>${API.escapeHtml(p.name)} · ${API.escapeHtml(p.address)}</option>`).join('')}
+          </select>
+          <div class="note" style="margin-top:8px;">${q.pickupPoint ? API.escapeHtml(q.pickupPoint.address + ' · ' + q.pickupPoint.phone) : '请选择具体自提门店'}</div>
+          <div style="display:flex;gap:8px;margin-top:10px;">
+            <input id="pickupName" placeholder="提货人姓名" value="${API.escapeHtml(pickupContactName)}" maxlength="50" style="flex:1;padding:9px;border:1px solid #e5e5e5;border-radius:8px;">
+            <input id="pickupPhone" placeholder="提货人手机号" type="tel" value="${API.escapeHtml(pickupContactPhone)}" maxlength="11" style="flex:1;padding:9px;border:1px solid #e5e5e5;border-radius:8px;">
+          </div>
+          <div class="note" style="margin-top:8px;">付款后生成提货码，请到所选门店整单一次提货。</div>` : `<div class="note">平台暂未配置启用的自提点，请先联系商家。</div>`}
+        </div>` : ''}
+
+        <div class="ck-card">
+          <h3>费用明细</h3>
+          ${simple ? `<div class="row total"><span>订单金额</span><span><b>${money(q.orderAmountCents)}</b></span></div>` : `
+          <div class="row"><span>商品金额</span><span class="v">${money(q.subtotal)}</span></div>
+          <div class="row"><span>运费</span><span class="v">${Number(q.freight || 0) > 0 ? money(q.freight) : '¥0.00'}</span></div>
+          ${payRows.join('')}
+          <div class="row total"><span>应付合计</span><span><b>${money(fulfillment === 'pickup' ? q.pickupPayableTotal : q.payableTotal)}</b></span></div>`}
+          ${pay.packageNote ? `<div class="note">${API.escapeHtml(pay.packageNote)}</div>` : ''}
+          ${pay.shortage ? `<div class="shortage">${API.escapeHtml(pay.shortage)}</div>` : ''}
+        </div>
+
+        <div class="ck-card">
+          <h3>备注</h3>
+          <input id="note" placeholder="选填，给商家留言" maxlength="200"
+                 style="width:100%;border:none;outline:none;font-size:14px;background:transparent;">
+        </div>
+      `;
+
+      // 地址选择
+      const addrCard = document.getElementById('addrCard');
+      if (addrCard) addrCard.addEventListener('click', () => {
+        location.href = '/h5/addresses.html?returnTo=' + encodeURIComponent('/h5/order.html' + location.search);
+      });
+
+      // 配送方式切换
+      document.querySelectorAll('[data-f]').forEach(el => {
+        el.addEventListener('click', () => {
+          if (fulfillment === el.dataset.f) return;
+          fulfillment = el.dataset.f;
+          loadQuote();
+        });
+      });
+      // 自提门店与提货人：门店变化后重新报价/下单校验，姓名手机号只更新内存值。
+      const pointSelect = document.getElementById('pickupPoint');
+      if (pointSelect) pointSelect.addEventListener('change', e => { pickupPointId = e.target.value; loadQuote(); });
+      const pickupName = document.getElementById('pickupName');
+      if (pickupName) pickupName.addEventListener('input', e => { pickupContactName = e.target.value; });
+      const pickupPhone = document.getElementById('pickupPhone');
+      if (pickupPhone) pickupPhone.addEventListener('input', e => { pickupContactPhone = e.target.value; });
+
+      const total = money(fulfillment === 'pickup' ? q.pickupPayableTotal : q.payableTotal);
+      document.getElementById('sumText').textContent = total;
+      const bar = document.getElementById('bar');
+      bar.style.display = 'flex';
+      const btn = document.getElementById('submitBtn');
+      const blocked = (needAddress && !addr) || pay.sufficient === false || pay.providerAvailable === false && Number(pay.cashRequired || 0) > 0;
+      btn.disabled = blocked;
+      btn.textContent = (needAddress && !addr) ? '请选择地址' : (pay.sufficient === false ? '券不足' : '提交订单');
+      btn.onclick = submit;
+    }
+
+    async function submit() {
+      const btn = document.getElementById('submitBtn');
+      if (fulfillment === 'pickup') {
+        if (!pickupPointId || !quote?.pickupPoint) { alert('请选择具体的自提门店'); return; }
+        if (!pickupContactName.trim()) { alert('请填写提货人姓名'); return; }
+        if (!/^1[3-9]\d{9}$/.test(pickupContactPhone.trim())) { alert('请填写有效的 11 位提货人手机号'); return; }
+      }
+      btn.disabled = true; btn.textContent = '提交中...';
+      const note = (document.getElementById('note') || {}).value || '';
+      try {
+        const order = await API.MemberAPI.createCheckoutOrder({
+          requestId, productId, quantity, skuId,
+          fulfillment, addressId: fulfillment === 'delivery' ? addressId : undefined,
+          pickupPointId: fulfillment === 'pickup' ? pickupPointId : undefined,
+          pickupContact: fulfillment === 'pickup' ? { name: pickupContactName.trim(), phone: pickupContactPhone.trim() } : undefined,
+          note
+        });
+        localStorage.removeItem('checkout_address');
+        // 需要付现金才去收银台；全券支付可直接看结果
+        location.replace('/h5/pay-result.html?orderId=' + encodeURIComponent(order.id));
+      } catch (err) {
+        btn.disabled = false; btn.textContent = '提交订单';
+        if (err.code === 403 && /会员身份|激活/.test(err.message)) {
+          if (confirm('当前账号尚未激活，激活后才能下单。\n是否现在去激活？')) {
+            location.href = '/h5/member-center.html?view=activate';
+            return;
+          }
+        }
+        alert('下单失败：' + err.message);
+      }
+    }
+
+    (async () => {
+      await loadAddresses();
+      await loadPickupPoints();
+      await loadQuote();
+    })();
+  </script>
+</body>
+</html>

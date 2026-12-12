@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>商家中心</title>
+  <link rel="stylesheet" href="/h5/css/style.css">
+  <style>
+    .mh-head { position: sticky; top: 0; z-index: 12; background: #0c4da4; color: #fff; padding: 12px 14px; display: flex; align-items: center; }
+    .mh-head .back { width: 36px; font-size: 20px; line-height: 1; }
+    .mh-head .title { flex: 1; font-size: 16px; font-weight: 600; text-align: center; margin-right: 36px; }
+
+    .chips { display: flex; gap: 8px; overflow-x: auto; padding: 12px; }
+    .chip { flex-shrink: 0; font-size: 13px; padding: 6px 14px; border-radius: 16px; background: #fff; color: #666; border: 1px solid #ececec; }
+    .chip.active { background: #0c4da4; color: #fff; border-color: #0c4da4; }
+
+    .mh-card { background: #fff; margin: 10px 12px 0; border-radius: 10px; padding: 14px; }
+    .mh-card h3 { font-size: 14px; font-weight: 600; margin-bottom: 10px; }
+    .mh-card .book { font-size: 12px; color: #999; margin-bottom: 8px; }
+    .money-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .money-grid div { background: #f7f9fc; border-radius: 8px; padding: 10px 6px; text-align: center; }
+    .money-grid b { display: block; font-size: 16px; color: #0c4da4; font-family: "Roboto", Arial, sans-serif; }
+    .money-grid span { display: block; margin-top: 4px; font-size: 11px; color: #999; }
+
+    .row { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid #f5f5f5; font-size: 13px; color: #555; }
+    .row:last-child { border-bottom: none; }
+    .row .name { flex: 1; min-width: 0; color: #222; }
+    .row .time { margin-top: 3px; font-size: 11px; color: #aaa; }
+    .row .amt { flex-shrink: 0; font-family: "Roboto", Arial, sans-serif; color: #222; }
+    .status { font-size: 11px; border-radius: 3px; padding: 2px 6px; background: #eef4fd; color: #0c4da4; }
+    .status.warn { background: #fff7e6; color: #8a5a00; }
+    .status.ok { background: #eaf7ef; color: #1a7f4b; }
+    .status.gray { background: #f2f2f2; color: #888; }
+
+    .field { display: flex; align-items: center; gap: 10px; padding: 11px 0; border-bottom: 1px solid #f5f5f5; font-size: 14px; }
+    .field label { flex-shrink: 0; width: 82px; color: #666; }
+    .field input { flex: 1; min-width: 0; font-size: 14px; text-align: right; }
+    .btn { width: 100%; height: 42px; margin-top: 14px; border-radius: 21px; background: #0c4da4; color: #fff; font-size: 15px; font-weight: 600; }
+    .btn:disabled { background: #ccc; }
+    .btn.ghost { background: #f2f4f5; color: #333; }
+    .hint { padding: 8px 2px 0; font-size: 12px; color: #999; line-height: 1.7; }
+    .empty { padding: 60px 20px; text-align: center; color: #999; font-size: 14px; }
+    .empty a { display: inline-block; margin-top: 12px; color: #0c4da4; }
+    .err { padding: 8px 2px 0; font-size: 12px; color: #c0392b; }
+  </style>
+</head>
+<body class="page" style="padding-bottom:80px;">
+  <div class="mh-head">
+    <div class="back" onclick="history.back()">‹</div>
+    <div class="title">商家中心</div>
+  </div>
+  <div id="wrap"><div class="empty">加载中…</div></div>
+
+  <script src="/h5/js/api.js"></script>
+  <script>
+    API.renderTabBar();
+
+    if (!API.AuthAPI.signedIn()) {
+      location.replace('/h5/login.html?returnTo=' + encodeURIComponent(location.pathname + location.search));
+    }
+
+    const wrap = document.getElementById('wrap');
+    const money = cents => '¥' + (Number(cents || 0) / 100).toFixed(2);
+    const time = value => String(value || '').replace('T', ' ').slice(0, 16);
+    const STATUS = {
+      requested: ['待审核', 'warn'], approved: ['待打款', 'warn'],
+      rejected: ['已驳回', 'gray'], simulation_paid: ['演示已打款', 'gray'],
+      paid: ['已打款', 'ok'], waiting: ['待结算', 'warn'],
+      credited: ['已结算', 'ok'], configuration_missing: ['未配置结算', 'gray']
+    };
+
+    let storeId = API.getQuery('storeId') || '';
+    let data = null;
+
+    async function load() {
+      try {
+        data = await API.MemberAPI.merchant(storeId ? { storeId } : null);
+        if (!data.stores.length) {
+          wrap.innerHTML = `<div class="empty">当前账号未绑定门店<br><a href="/h5/offline.html">去看看门店</a></div>`;
+          return;
+        }
+        if (!storeId && data.stores.length === 1) storeId = data.stores[0].id;
+        render();
+      } catch (err) {
+        wrap.innerHTML = `<div class="empty">加载失败：${API.escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function statusTag(status) {
+      const [label, cls] = STATUS[status] || [status || '—', 'gray'];
+      return `<span class="status ${cls}">${API.escapeHtml(label)}</span>`;
+    }
+
+    function render() {
+      const stores = data.stores || [];
+      const accounts = data.accounts || [];
+      const settlements = data.settlements || [];
+      const withdrawals = data.withdrawals || [];
+      wrap.innerHTML = `
+        ${stores.length > 1 ? `<div class="chips">${stores.map(s => `<div class="chip ${s.id === storeId ? 'active' : ''}" data-store="${API.escapeHtml(s.id)}">${API.escapeHtml(s.name)}</div>`).join('')}</div>` : ''}
+        ${accounts.map((a, i) => `<div class="mh-card">
+          <h3>${API.escapeHtml(a.storeName || '门店')}</h3>
+          <div class="book">${API.escapeHtml(a.bookName || '')}</div>
+          <div class="money-grid">
+            <div><b>${money(a.availableCents)}</b><span>可提现</span></div>
+            <div><b>${money(a.frozenCents)}</b><span>冻结中</span></div>
+            <div><b>${money(a.debtCents)}</b><span>欠费</span></div>
+          </div>
+          <button class="btn" data-withdraw="${i}">申请提现</button>
+        </div>`).join('')}
+        ${!accounts.length ? '<div class="mh-card"><h3>结算账户</h3><div class="hint">暂无结算账户。门店核销并完成结算后才会生成可提现余额。</div></div>' : ''}
+
+        <div class="mh-card">
+          <h3>结算记录</h3>
+          ${settlements.length ? settlements.slice(0, 20).map(r => `<div class="row">
+            <div class="name">${API.escapeHtml(r.productName || '门店订单')} × ${Number(r.quantity) || 1}
+              <div class="time">${API.escapeHtml(time(r.redeemedAt))}${r.dueAt ? ' · 预计 ' + API.escapeHtml(time(r.dueAt)) : ''}</div>
+            </div>
+            <div style="text-align:right;">${statusTag(r.status)}<div class="amt" style="margin-top:4px;">${money(r.netCents != null ? r.netCents : r.consumptionCents)}</div></div>
+          </div>`).join('') : '<div class="hint">暂无结算记录</div>'}
+        </div>
+
+        <div class="mh-card">
+          <h3>提现记录</h3>
+          ${withdrawals.length ? withdrawals.slice(0, 20).map(r => `<div class="row">
+            <div class="name">${API.escapeHtml(r.bookName || '')}
+              <div class="time">${API.escapeHtml(time(r.createdAt || r.updatedAt))} · ${API.escapeHtml(r.bankName || '')} ${API.escapeHtml(r.maskedAccount || '')}</div>
+            </div>
+            <div style="text-align:right;">${statusTag(r.status)}<div class="amt" style="margin-top:4px;">${money(r.amountCents)}</div></div>
+          </div>`).join('') : '<div class="hint">暂无提现记录</div>'}
+          <div class="hint">${API.escapeHtml(data.localCashNotice || '')}</div>
+        </div>
+
+        <div id="formWrap"></div>`;
+
+      document.querySelectorAll('.chip[data-store]').forEach(el => {
+        el.addEventListener('click', () => { storeId = el.dataset.store; load(); });
+      });
+      document.querySelectorAll('[data-withdraw]').forEach(el => {
+        el.addEventListener('click', () => openWithdraw(accounts[Number(el.dataset.withdraw)]));
+      });
+    }
+
+    function openWithdraw(account) {
+      const form = document.getElementById('formWrap');
+      form.innerHTML = `<div class="mh-card">
+        <h3>申请提现 · ${API.escapeHtml(account.storeName || '')}（${API.escapeHtml(account.bookName || '')}）</h3>
+        <div class="field"><label>提现金额</label><input id="wAmount" type="number" min="0.01" step="0.01" placeholder="可提现 ${money(account.availableCents)}"></div>
+        <div class="field"><label>收款人</label><input id="wPayee" maxlength="40" placeholder="姓名"></div>
+        <div class="field"><label>收款银行</label><input id="wBank" maxlength="60" placeholder="银行或机构名称"></div>
+        <div class="field"><label>收款账号</label><input id="wAccount" maxlength="40" inputmode="numeric" placeholder="银行卡号"></div>
+        <div class="err" id="wErr"></div>
+        <button class="btn" id="wSubmit">提交申请</button>
+        <button class="btn ghost" id="wCancel">取消</button>
+        <div class="hint">提现申请提交后进入平台审核；演示账仅可标记演示打款，不可真实到账。</div>
+      </div>`;
+      form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      document.getElementById('wCancel').addEventListener('click', () => { form.innerHTML = ''; });
+      document.getElementById('wSubmit').addEventListener('click', async () => {
+        const btn = document.getElementById('wSubmit');
+        const errEl = document.getElementById('wErr');
+        errEl.textContent = '';
+        const amount = document.getElementById('wAmount').value.trim();
+        const payeeName = document.getElementById('wPayee').value.trim();
+        const bankName = document.getElementById('wBank').value.trim();
+        const accountNumber = document.getElementById('wAccount').value.trim();
+        if (!/^\d+(\.\d{1,2})?$/.test(amount) || Number(amount) <= 0) { errEl.textContent = '请输入正确的提现金额'; return; }
+        if (!payeeName || !bankName || !accountNumber) { errEl.textContent = '请完整填写收款信息'; return; }
+        btn.disabled = true; btn.textContent = '提交中...';
+        try {
+          await API.MemberAPI.merchantWithdraw({
+            accountId: account.id, version: account.version, amount,
+            payeeName, bankName, accountNumber,
+            requestId: 'h5mw-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8)
+          });
+          alert('提现申请已提交');
+          form.innerHTML = '';
+          await load();
+        } catch (err) {
+          errEl.textContent = err.message;
+          btn.disabled = false; btn.textContent = '提交申请';
+        }
+      });
+    }
+
+    load();
+  </script>
+</body>
+</html>

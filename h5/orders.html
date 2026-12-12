@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>我的订单</title>
+  <link rel="stylesheet" href="/h5/css/style.css">
+  <style>
+    .od-head { position: sticky; top: 0; z-index: 12; background: #0c4da4; color: #fff; padding: 12px 14px; display: flex; align-items: center; }
+    .od-head .back { width: 36px; font-size: 20px; line-height: 1; }
+    .od-head .title { flex: 1; font-size: 16px; font-weight: 600; text-align: center; margin-right: 36px; }
+
+    .channels { display: flex; background: #fff; border-bottom: 1px solid #f0f0f0; }
+    .channels div { flex: 1; text-align: center; font-size: 14px; color: #666; padding: 12px 0; position: relative; }
+    .channels div.active { color: #0c4da4; font-weight: 600; }
+    .channels div.active::after { content: ""; position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: 30px; height: 2px; background: #0c4da4; border-radius: 1px; }
+
+    .tabs { display: flex; background: #fff; position: sticky; top: 44px; z-index: 11; border-bottom: 1px solid #f0f0f0; }
+    .tabs div { flex: 1; text-align: center; font-size: 14px; color: #666; padding: 11px 0; }
+    .tabs div.active { color: #0c4da4; font-weight: 600; position: relative; }
+    .tabs div.active::after { content: ""; position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: 26px; height: 2px; background: #0c4da4; border-radius: 1px; }
+
+    .order-card { background: #fff; margin: 10px 12px 0; border-radius: 10px; padding: 12px 14px; }
+    .order-top { display: flex; justify-content: space-between; font-size: 12px; color: #999; }
+    .order-state { color: #ff360c; font-weight: 600; }
+    .order-item { display: flex; gap: 10px; margin-top: 10px; }
+    .order-item img { width: 64px; height: 64px; border-radius: 6px; object-fit: cover; background: #f0f0f0; }
+    .order-item .meta { flex: 1; min-width: 0; }
+    .order-item .name { font-size: 14px; color: #222; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .order-item .sku { margin-top: 4px; font-size: 12px; color: #999; }
+    .order-bottom { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; padding-top: 10px; border-top: 1px solid #f4f4f4; }
+    .order-bottom .amt { font-size: 13px; color: #666; }
+    .order-bottom .amt b { color: #ff360c; font-size: 16px; }
+    .order-voucher { margin-top: 6px; font-size: 12px; color: #999; }
+    .order-bottom .go { font-size: 12px; color: #0c4da4; border: 1px solid #0c4da4; border-radius: 14px; padding: 4px 12px; }
+    .empty { padding: 60px 20px; text-align: center; color: #999; font-size: 14px; }
+  </style>
+</head>
+<body class="page">
+  <div class="od-head">
+    <div class="back" onclick="history.back()">‹</div>
+    <div class="title">我的订单</div>
+  </div>
+  <div class="channels" id="channels">
+    <div data-channel="online">线上订单</div>
+    <div data-channel="offline">门店订单</div>
+  </div>
+  <div class="tabs" id="tabs"></div>
+  <div id="listWrap"><div class="empty">加载中…</div></div>
+
+  <script src="/h5/js/api.js"></script>
+  <script>
+    API.renderTabBar();
+
+    if (!API.AuthAPI.signedIn()) {
+      location.replace('/h5/login.html?returnTo=' + encodeURIComponent(location.pathname + location.search));
+    }
+
+    const STATE = {
+      unpaid: '待付款', shipping: '待发货', receiving: '待收货',
+      completed: '已完成', cancelled: '已取消', refunded: '已退款'
+    };
+    const GROUP = { unpaid: 'unpaid', shipping: 'shipping', receiving: 'receiving', completed: 'completed' };
+    const ONLINE_TABS = [
+      { id: 'all', name: '全部' }, { id: 'unpaid', name: '待付款' },
+      { id: 'shipping', name: '待发货' }, { id: 'receiving', name: '待收货' }, { id: 'completed', name: '已完成' }
+    ];
+    // 门店订单状态由后端 events 推导：unpaid / paid / redeemed / expired / cancelled / refund_pending / refunding / refunded
+    const OFFLINE_TABS = [
+      { id: 'all', name: '全部' }, { id: 'unpaid', name: '待付款' },
+      { id: 'paid', name: '待核销' }, { id: 'redeemed', name: '已核销' }, { id: 'aftersales', name: '退款/售后' }
+    ];
+    const money = cents => '¥' + (Number(cents || 0) / 100).toFixed(2);
+    const time = value => String(value || '').replace('T', ' ').slice(5, 16);
+    // 列表里的“实付”只取微信/现金实付；订单原价和抵扣券另起一行，避免把原价当实付。
+    const hasPaidOf = o => o.state !== 'unpaid' && Boolean(o.wechatPayment || o.consumptionPayment || o.cashPayment);
+    const paidCentsOf = o => {
+      const cash = Number(o.wechatPayment?.amountCents ?? o.consumptionPayment?.cashCents ?? o.cashPayment?.cashCents ?? 0);
+      return hasPaidOf(o) ? cash : Number(o.totalCents || 0);
+    };
+    const voucherCentsOf = o => {
+      const s = o.consumptionPayment || o.wechatPaySnapshot || {};
+      return Math.round((Number(s.electronicUnits || 0) + Number(s.voucherUnits || 0) + Number(s.consumptionUnits || 0) + Number(s.walletUnits || 0)) / 100);
+    };
+
+    let orders = [];
+    let offlineOrders = [];
+    let channel = API.getQuery('channel') === 'offline' ? 'offline' : 'online';
+    let tab = API.getQuery('tab') || 'all';
+
+    function bindCards() {
+      const wrap = document.getElementById('listWrap');
+      wrap.querySelectorAll('[data-go]').forEach(el => {
+        el.addEventListener('click', e => {
+          e.stopPropagation();
+          const id = encodeURIComponent(el.dataset.go);
+          location.href = channel === 'offline' ? '/h5/offline-order.html?orderId=' + id : '/h5/order-detail.html?id=' + id;
+        });
+      });
+      wrap.querySelectorAll('.order-card').forEach(card => {
+        card.addEventListener('click', e => {
+          if (e.target.closest('[data-go]')) return;
+          const id = encodeURIComponent(card.dataset.id);
+          location.href = channel === 'offline' ? '/h5/offline-order.html?orderId=' + id : '/h5/order-detail.html?id=' + id;
+        });
+      });
+    }
+
+    function renderOnline() {
+      const list = tab === 'all' ? orders : orders.filter(o => GROUP[o.state] === tab);
+      const wrap = document.getElementById('listWrap');
+      if (!list.length) { wrap.innerHTML = '<div class="empty">暂无订单</div>'; return; }
+      wrap.innerHTML = list.map(o => {
+        const items = o.items || [];
+        const first = items[0] || {};
+        const more = items.length > 1 ? ` 等${items.length}件` : '';
+        const paidCents = paidCentsOf(o);
+        const hasPaid = hasPaidOf(o);
+        const voucherCents = voucherCentsOf(o);
+        const orderAmountCents = Number.isInteger(o.orderAmountCents) ? Number(o.orderAmountCents) : null;
+        const simple = orderAmountCents !== null;
+        const displayCents = simple ? orderAmountCents : paidCents;
+        return `<div class="order-card" data-id="${API.escapeHtml(o.id)}">
+          <div class="order-top">
+            <span>${API.escapeHtml(time(o.createdAt))}</span>
+            <span class="order-state">${API.escapeHtml(STATE[o.state] || o.state)}</span>
+          </div>
+          <div class="order-item">
+            <img src="${API.escapeHtml(API.toAssetUrl(first.image || ''))}" alt="" onerror="this.style.background='#f0f0f0'">
+            <div class="meta">
+              <div class="name">${API.escapeHtml(first.name || '订单')}${more}</div>
+              <div class="sku">${API.escapeHtml(first.skuName || '常规')}</div>
+            </div>
+          </div>
+          ${!simple && hasPaid && voucherCents > 0 ? `<div class="order-voucher">订单原价 ${money(o.totalCents)} · 抵扣券 -${money(voucherCents)}</div>` : ''}
+          <div class="order-bottom">
+            <div class="amt">${simple ? '订单金额' : o.state === 'unpaid' ? '待付款' : hasPaid ? '实付' : '未支付'} <b>${money(simple ? displayCents : o.state === 'unpaid' || !hasPaid ? o.totalCents : paidCents)}</b></div>
+            <div class="go" data-go="${API.escapeHtml(o.id)}">查看详情</div>
+          </div>
+        </div>`;
+      }).join('');
+      bindCards();
+    }
+
+    function renderOffline() {
+      const list = offlineOrders.filter(o => {
+        if (tab === 'all') return true;
+        if (tab === 'aftersales') return ['refund_pending', 'refunding', 'refunded'].includes(o.state);
+        return o.state === tab;
+      });
+      const wrap = document.getElementById('listWrap');
+      if (!list.length) { wrap.innerHTML = '<div class="empty">暂无门店订单</div>'; return; }
+      wrap.innerHTML = list.map(o => `<div class="order-card" data-id="${API.escapeHtml(o.id)}">
+        <div class="order-top">
+          <span>${API.escapeHtml(time(o.createdAt))}</span>
+          <span class="order-state">${API.escapeHtml(o.stateName || o.state)}</span>
+        </div>
+        <div class="order-item">
+          <img src="${API.escapeHtml(API.toAssetUrl(o.image || ''))}" alt="" onerror="this.style.background='#f0f0f0'">
+          <div class="meta">
+            <div class="name">${API.escapeHtml(o.productName || '门店商品')}</div>
+            <div class="sku">${API.escapeHtml(o.storeName || '')} · ${Number(o.quantity) || 1} 份</div>
+          </div>
+        </div>
+        <div class="order-bottom">
+          <div class="amt">合计 <b>${money(o.total)}</b></div>
+          <div class="go" data-go="${API.escapeHtml(o.id)}">查看详情</div>
+        </div>
+      </div>`).join('');
+      bindCards();
+    }
+
+    function render() {
+      document.querySelectorAll('#channels div').forEach(el => {
+        el.classList.toggle('active', el.dataset.channel === channel);
+      });
+      renderTabs();
+      if (channel === 'offline') renderOffline(); else renderOnline();
+    }
+
+    function renderTabs() {
+      const tabs = channel === 'offline' ? OFFLINE_TABS : ONLINE_TABS;
+      if (!tabs.some(t => t.id === tab)) tab = 'all';
+      document.getElementById('tabs').innerHTML = tabs.map(t =>
+        `<div class="${t.id === tab ? 'active' : ''}" data-tab="${t.id}">${t.name}</div>`).join('');
+      document.querySelectorAll('#tabs div').forEach(el => {
+        el.onclick = () => { tab = el.dataset.tab; render(); };
+      });
+    }
+
+    document.querySelectorAll('#channels div').forEach(el => {
+      el.onclick = () => {
+        if (channel === el.dataset.channel) return;
+        channel = el.dataset.channel;
+        tab = 'all';
+        render();
+      };
+    });
+
+    async function load() {
+      try {
+        const [data, offline] = await Promise.all([
+          API.MemberAPI.orders(),
+          API.MemberAPI.offlineOrders()
+        ]);
+        orders = Array.isArray(data) ? data : (data.rows || data.orders || []);
+        offlineOrders = Array.isArray(offline) ? offline : [];
+        // 「我的」页待付款角标包含门店单；线上没有待付款而门店有时，直接切到门店频道，避免点进来是空列表
+        if (!API.getQuery('channel') && tab === 'unpaid'
+          && !orders.some(o => o.state === 'unpaid')
+          && offlineOrders.some(o => o.state === 'unpaid')) channel = 'offline';
+        render();
+      } catch (err) {
+        if (err.code === 401) { location.href = '/h5/login.html?returnTo=' + encodeURIComponent(location.pathname + location.search); return; }
+        document.getElementById('listWrap').innerHTML = `<div class="empty">加载失败：${API.escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    render();
+    load();
+  </script>
+</body>
+</html>

@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>拼团中心</title>
+  <link rel="stylesheet" href="/h5/css/style.css">
+  <style>
+    .gp-head { position: sticky; top: 0; z-index: 12; background: #0c4da4; color: #fff; padding: 12px 14px; display: flex; align-items: center; }
+    .gp-head .back { width: 36px; font-size: 20px; line-height: 1; }
+    .gp-head .title { flex: 1; font-size: 16px; font-weight: 600; text-align: center; margin-right: 36px; }
+
+    .gp-hero { background: linear-gradient(160deg, #0c4da4, #2f74cf); color: #fff; padding: 18px 16px 22px; }
+    .gp-hero h1 { font-size: 20px; font-weight: 700; }
+    .gp-hero .sub { margin-top: 6px; font-size: 13px; opacity: .9; line-height: 1.6; }
+    .gp-hero .stats { display: flex; margin-top: 14px; }
+    .gp-hero .stats div { flex: 1; text-align: center; }
+    .gp-hero .stats b { display: block; font-size: 20px; }
+    .gp-hero .stats span { font-size: 11px; opacity: .85; }
+
+    .gp-card { background: #fff; margin: 10px 12px 0; border-radius: 10px; padding: 14px; }
+    .gp-card h3 { font-size: 14px; font-weight: 600; margin-bottom: 10px; display: flex; justify-content: space-between; }
+    .gp-card h3 span { font-size: 12px; color: #999; font-weight: 400; }
+
+    .gp-item { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #f5f5f5; }
+    .gp-item:last-child { border-bottom: none; }
+    .gp-item .nm { flex: 1; min-width: 0; font-size: 14px; color: #222; line-height: 1.4; }
+    .gp-item .pr { font-size: 13px; color: #ff360c; font-weight: 600; flex-shrink: 0; }
+    .gp-item .st { font-size: 11px; color: #999; flex-shrink: 0; }
+    .gp-item .act { flex-shrink: 0; font-size: 13px; color: #fff; background: #0c4da4; border-radius: 14px; padding: 6px 14px; }
+
+    .gp-tip { margin: 12px; padding: 12px 14px; background: #fff8e6; border: 1px solid #f3dca6; border-radius: 10px; color: #8a6100; font-size: 12px; line-height: 1.7; }
+    .empty { padding: 40px 20px; text-align: center; color: #999; font-size: 13px; }
+  </style>
+</head>
+<body class="page">
+  <div class="gp-head">
+    <div class="back" onclick="history.back()">‹</div>
+    <div class="title">拼团中心</div>
+  </div>
+
+  <div class="gp-hero">
+    <h1>拼团中心</h1>
+    <div class="sub" id="sessionText">正在读取今日拼团场次…</div>
+    <div class="stats">
+      <div><b id="statPerf">—</b><span>我的直推业绩（元）</span></div>
+      <div><b id="statQuota">—</b><span>今日剩余开团</span></div>
+      <div><b id="statJoined">—</b><span>我参与的团</span></div>
+    </div>
+  </div>
+
+  <div id="wrap"><div class="empty">加载中…</div></div>
+
+  <script src="/h5/js/api.js"></script>
+  <script>
+    API.renderTabBar();
+
+    if (!API.AuthAPI.signedIn()) {
+      location.replace('/h5/login.html?returnTo=' + encodeURIComponent(location.pathname));
+    }
+
+    const money = v => '¥' + Number(v || 0).toFixed(2);
+    const fmtTime = t => String(t || '').replace('T', ' ').slice(5, 16);
+    let optionsResult = null;
+    let busy = false;
+
+    async function load() {
+      const wrap = document.getElementById('wrap');
+      try {
+        const [options, catalog, groups, vouchers] = await Promise.all([
+          API.GroupAPI.openOptions().catch(e => ({ error: e.message })),
+          API.GroupAPI.catalog({ page: 1 }).catch(e => ({ error: e.message })),
+          API.GroupAPI.groups().catch(() => []),
+          API.GroupAPI.vouchers().catch(() => null)
+        ]);
+        optionsResult = options;
+
+        if (options && !options.error) {
+          const q = options.qualification || {};
+          document.getElementById('statPerf').textContent = q.performance !== undefined ? Number(q.performance).toFixed(2) : '—';
+          const quota = options.openingQuota || {};
+          document.getElementById('statQuota').textContent =
+            quota.remaining === null || quota.remaining === undefined
+              ? (quota.mode === 'unlimited' ? '不限' : '—')
+              : String(quota.remaining);
+          const s = options.session;
+          document.getElementById('sessionText').textContent = s
+            ? '今日场次：' + (s.name || '拼团') + '（' + fmtTime(s.startsAt) + ' - ' + fmtTime(s.endsAt) + '）'
+            : (options.availabilityMessage || '今日暂未开放拼团');
+        } else {
+          document.getElementById('sessionText').textContent = (options && options.error) || '拼团信息读取失败';
+        }
+        document.getElementById('statJoined').textContent = Array.isArray(groups) ? groups.length : '—';
+
+        const sections = [];
+
+        // 可开团商品（有资格才显示按钮）
+        const canOpen = options && !options.error && (options.qualification || {}).prices && (options.qualification.prices || []).length && !options.availabilityMessage;
+        if (canOpen && Array.isArray(options.options)) {
+          sections.push(`
+            <div class="gp-card">
+              <h3>可开团商品<span>${options.options.length} 款</span></h3>
+              ${options.options.length ? options.options.map(o => `
+                <div class="gp-item">
+                  <div class="nm">${API.escapeHtml(o.name)}<div class="st" style="margin-top:2px;">${o.cash ? '40%抵扣券 + 60%现金' : '40%抵扣券 + 60%消费券'}</div></div>
+                  <div class="pr">${money(o.price)}</div>
+                  <button class="act" data-open='${API.escapeHtml(JSON.stringify({ activityId: o.activityId, productId: o.productId, name: o.name, price: o.price, cash: Boolean(o.cash) }))}'>开团</button>
+                </div>
+              `).join('') : '<div class="empty">当前没有可开团的商品</div>'}
+            </div>`);
+        }
+
+        // 拼团广场
+        if (catalog && !catalog.error && Array.isArray(catalog.rows)) {
+          sections.push(`
+            <div class="gp-card">
+              <h3>正在进行的团<span>${catalog.total || catalog.rows.length} 个</span></h3>
+              ${catalog.rows.length ? catalog.rows.map(g => `
+                <div class="gp-item" data-g="${API.escapeHtml(g.id)}">
+                  <div class="nm">${API.escapeHtml(g.productName || g.name || '拼团')}</div>
+                  <div class="pr">${g.price !== undefined ? money(g.price) : ''}</div>
+                  <div class="st">${g.participantCount !== undefined ? g.participantCount + ' 人' : (g.joined ? '已参团' : '')} ›</div>
+                </div>
+              `).join('') : '<div class="empty">当前没有进行中的团</div>'}
+            </div>`);
+        }
+
+        // 我的团
+        if (Array.isArray(groups) && groups.length) {
+          sections.push(`
+            <div class="gp-card">
+              <h3>我的团<span>${groups.length} 个</span></h3>
+              ${groups.map(g => `
+                <div class="gp-item" data-g="${API.escapeHtml(g.id)}">
+                  <div class="nm">${API.escapeHtml(g.productName || g.name || '拼团')}</div>
+                  <div class="st">${API.escapeHtml(g.statusText || g.status || '')} ›</div>
+                </div>
+              `).join('')}
+            </div>`);
+        }
+
+        // 拼团券
+        if (Array.isArray(vouchers) && vouchers.length) {
+          sections.push(`
+            <div class="gp-card">
+              <h3>拼团消费券发放<span>${vouchers.length} 条</span></h3>
+              ${vouchers.map(v => `<div class="gp-item"><div class="nm">第 ${v.sequence} 轮</div><div class="pr">${(Number(v.units || 0) / 10000).toFixed(2)}</div><div class="st">${v.status === 'completed' ? '已到账' : '待发放'}</div></div>`).join('')}
+            </div>`);
+        }
+
+        sections.push(`
+          <div class="gp-tip">
+            券团（抵扣券 + 消费券）可在 H5 直接开团/参团；现金团需要调起随行付收银台，请在小程序内完成。
+            成团后中奖得商品，未中奖退回本金并按规则发放消费券。
+          </div>`);
+
+        wrap.innerHTML = sections.join('');
+
+        wrap.querySelectorAll('[data-g]').forEach(el => {
+          el.addEventListener('click', () => { location.href = '/h5/group-detail.html?id=' + encodeURIComponent(el.dataset.g); });
+        });
+        wrap.querySelectorAll('[data-open]').forEach(btn => {
+          btn.addEventListener('click', () => openGroup(JSON.parse(btn.dataset.open)));
+        });
+      } catch (err) {
+        if (err.code === 401) { location.replace('/h5/login.html?returnTo=' + encodeURIComponent(location.pathname)); return; }
+        wrap.innerHTML = `<div class="empty">加载失败：${API.escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    async function openGroup(option) {
+      if (busy) return;
+      const quota = (optionsResult && optionsResult.openingQuota) || {};
+      const quotaText = quota.mode === 'limited'
+        ? '\n今日已开 ' + quota.used + ' 次，最多 ' + quota.dailyLimit + ' 次，剩余 ' + quota.remaining + ' 次。'
+        : '\n当前不限开团次数。';
+      const payText = option.cash
+        ? '\n10 单满团开奖，会员使用 40% 抵扣券和 60% 随行付现金付款。'
+        : '\n10 单满团开奖，会员使用 40% 抵扣券和 60% 消费券付款。';
+      if (!confirm('确认开团？\n' + option.name + ' · ' + money(option.price) + payText + quotaText)) return;
+      if (quota.mode === 'limited' && quota.remaining === 0) { alert('今日开团次数已用完'); return; }
+      busy = true;
+      try {
+        const requestId = 'h5open-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+        await API.GroupAPI.createGroup({
+          activityId: option.activityId, productId: option.productId,
+          name: option.name, price: option.price, cash: Boolean(option.cash), requestId
+        });
+        alert('开团成功，可在列表中点进去参团');
+        load();
+      } catch (err) {
+        alert('开团失败：' + err.message);
+      } finally { busy = false; }
+    }
+
+    load();
+  </script>
+</body>
+</html>

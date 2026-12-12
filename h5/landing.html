@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>渔洲易选</title>
+  <link rel="stylesheet" href="/h5/css/style.css">
+  <style>
+    body { background: #f3f3f3; }
+    .landing { min-height: 100vh; display: flex; flex-direction: column; }
+    .hero {
+      background: linear-gradient(160deg, #0c4da4 0%, #1e66c7 60%, #3b82d6 100%);
+      color: #fff; padding: 56px 24px 64px; text-align: center;
+    }
+    .hero img.logo { width: 84px; height: 84px; border-radius: 20px; margin: 0 auto 16px; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
+    .hero h1 { font-size: 24px; font-weight: 700; letter-spacing: .5px; }
+    .hero p { margin-top: 8px; font-size: 14px; opacity: .9; }
+
+    .panel {
+      margin: -40px 16px 0; background: #fff; border-radius: 16px;
+      padding: 20px 18px; box-shadow: 0 6px 24px rgba(12,77,164,.10);
+    }
+    .ref-chip {
+      display: flex; align-items: center; gap: 10px;
+      background: #eef7f1; border: 1px solid #cfe8d8; color: #1a7f4b;
+      border-radius: 10px; padding: 10px 12px; font-size: 13px; line-height: 1.5;
+    }
+    .ref-chip.none { background: #f7f7f7; border-color: #e8e8e8; color: #888; }
+    .ref-chip.bad { background: #fff5f4; border-color: #f6d5d1; color: #c0392b; }
+    .ref-avatar { width: 34px; height: 34px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0; border: 1px solid rgba(0,0,0,.06); }
+
+    .btn-main {
+      display: block; width: 100%; height: 50px; line-height: 50px; text-align: center;
+      border-radius: 25px; background: #0c4da4; color: #fff; font-size: 17px; font-weight: 600;
+      margin-top: 18px; border: none;
+    }
+    .btn-main:disabled { background: #c9d6e8; }
+    .btn-ghost {
+      display: block; width: 100%; height: 46px; line-height: 46px; text-align: center;
+      border-radius: 23px; background: #fff; color: #0c4da4; border: 1px solid #0c4da4;
+      font-size: 15px; margin-top: 12px;
+    }
+    .hint { margin-top: 14px; font-size: 12px; color: #9a9a9a; text-align: center; line-height: 1.7; }
+    .wechat-guide {
+      display: none; margin-top: 16px; background: #fff8e6; border: 1px solid #f3dca6;
+      border-radius: 10px; padding: 12px 14px; font-size: 13px; color: #8a6100; line-height: 1.8;
+    }
+    .wechat-guide.show { display: block; }
+    .wechat-guide b { color: #6b4b00; }
+    .arrow { display: inline-block; transform: rotate(-45deg); }
+    .footer { margin-top: auto; padding: 28px 16px 24px; text-align: center; font-size: 12px; color: #aaa; }
+    .toast {
+      position: fixed; left: 50%; bottom: 12%; transform: translateX(-50%);
+      background: rgba(0,0,0,.78); color: #fff; font-size: 13px; padding: 9px 16px;
+      border-radius: 18px; opacity: 0; transition: opacity .2s; pointer-events: none;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="landing">
+    <div class="hero">
+      <img class="logo" src="/h5/assets/login-brand.png" alt="渔洲易选" onerror="this.style.display='none'">
+      <h1>渔洲易选商城</h1>
+      <p id="heroSub">正在为你识别推荐人…</p>
+    </div>
+
+    <div class="panel">
+      <div class="ref-chip none" id="refChip">
+        <div class="ref-avatar">👤</div>
+        <div id="refText">正在识别推荐人…</div>
+      </div>
+
+      <!-- 非微信：主按钮进 H5；微信：主按钮提示打开小程序 -->
+      <button class="btn-main" id="mainBtn" disabled>正在加载…</button>
+      <button class="btn-ghost" id="appBtn" style="display:none;">下载 App</button>
+
+      <div class="wechat-guide" id="wechatGuide">
+        当前在微信内，暂不支持直接进入 H5 注册。<br>
+        请点击右上角 <b class="arrow">↗</b> 选择「<b>在浏览器打开</b>」，即可完成注册。
+      </div>
+
+      <div class="hint" id="hintText">注册后即可下单，会员权益与小程序互通</div>
+    </div>
+
+    <div class="footer">渔洲易选 · 优选好物</div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="/h5/js/api.js"></script>
+  <script>
+    /* ===== 可配置项（改这里即可，无需改后端）===== */
+    // APP 下载地址：留空则隐藏「下载 App」按钮
+    const APP_DOWNLOAD_URL = '';
+    // 小程序 URL Scheme / URL Link：填了才会在微信里显示「打开小程序」按钮
+    // 例：weixin://dl/business/?t=xxxx 或 https://wxaurl.cn/xxxx
+    const WX_SCHEME = '';
+
+    const isWechat = /MicroMessenger/i.test(navigator.userAgent);
+    const mainBtn = document.getElementById('mainBtn');
+    const appBtn = document.getElementById('appBtn');
+    const wechatGuide = document.getElementById('wechatGuide');
+    const hintText = document.getElementById('hintText');
+    const refChip = document.getElementById('refChip');
+    const refText = document.getElementById('refText');
+    const heroSub = document.getElementById('heroSub');
+
+    // 推荐人：落地即保存，后续跳转都带上
+    const ref = API.RefAPI.capture();
+    const withRef = url => url + (ref ? (url.includes('?') ? '&' : '?') + 'ref=' + ref : '');
+
+    function toast(text) {
+      const el = document.getElementById('toast');
+      el.textContent = text;
+      el.classList.add('show');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove('show'), 1800);
+    }
+
+    function paintRef(cls, text) {
+      refChip.className = 'ref-chip ' + cls;
+      refText.innerHTML = text;
+    }
+
+    /* ===== 识别推荐人 ===== */
+    function resolveRef() {
+      if (!ref) {
+        paintRef('none', '<div><b>未携带推荐人</b></div><div style="opacity:.85;margin-top:2px;">可正常注册，但需要激活后才能下单</div>');
+        heroSub.textContent = '好物优选 · 会员专享';
+        return Promise.resolve();
+      }
+      return API.ShopAPI.invitation(ref).then(info => {
+        const tail = info.memberNumberTail ? '（尾号 ' + info.memberNumberTail + '）' : '';
+        paintRef('ok', '<div>推荐人：<b>' + (info.name || '会员') + '</b>' + tail + '</div><div style="opacity:.85;margin-top:2px;">注册后自动绑定，账号直接激活</div>');
+        heroSub.textContent = '来自 ' + (info.name || '会员') + ' 的邀请';
+      }).catch(err => {
+        API.RefAPI.clear();
+        paintRef('bad', '<div>推荐人识别失败</div><div style="opacity:.85;margin-top:2px;">' + (err.message || '邀请码无效') + '</div>');
+        heroSub.textContent = '好物优选 · 会员专享';
+      });
+    }
+
+    /* ===== 按钮行为 ===== */
+    function setupButtons() {
+      if (isWechat) {
+        // 微信内：H5 注册体验差（无法拿微信身份），优先引导打开小程序 / 浏览器
+        if (WX_SCHEME) {
+          mainBtn.disabled = false;
+          mainBtn.textContent = '进入小程序';
+          mainBtn.onclick = () => { location.href = WX_SCHEME; };
+        } else {
+          mainBtn.disabled = false;
+          mainBtn.textContent = '复制链接，在浏览器打开';
+          mainBtn.onclick = async () => {
+            const url = location.href;
+            try {
+              await navigator.clipboard.writeText(url);
+              toast('链接已复制，请粘贴到浏览器打开');
+            } catch (e) {
+              toast('请长按页面地址栏复制链接');
+            }
+            wechatGuide.classList.add('show');
+          };
+        }
+        wechatGuide.classList.add('show');
+        hintText.textContent = '在浏览器打开后，可用手机号完成注册';
+      } else {
+        mainBtn.disabled = false;
+        mainBtn.textContent = '手机号注册 / 登录';
+        mainBtn.onclick = () => { location.href = withRef('/h5/register.html'); };
+        hintText.textContent = '注册后即可下单，会员权益与小程序互通';
+
+        // 浏览器内（通常是下载 App 的场景）
+        if (APP_DOWNLOAD_URL) {
+          appBtn.style.display = 'block';
+          appBtn.onclick = () => { location.href = withRef(APP_DOWNLOAD_URL); };
+        }
+      }
+    }
+
+    resolveRef().finally(setupButtons);
+  </script>
+</body>
+</html>

@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>我的权益包</title>
+  <link rel="stylesheet" href="/h5/css/style.css">
+  <style>
+    .en-head { position: sticky; top: 0; z-index: 12; background: #0c4da4; color: #fff; padding: 12px 14px; display: flex; align-items: center; }
+    .en-head .back { width: 36px; font-size: 20px; line-height: 1; }
+    .en-head .title { flex: 1; font-size: 16px; font-weight: 600; text-align: center; margin-right: 36px; }
+
+    .en-sum { display: flex; background: #fff; padding: 16px; }
+    .en-sum div { flex: 1; text-align: center; }
+    .en-sum b { display: block; font-size: 20px; color: #0c4da4; }
+    .en-sum span { font-size: 12px; color: #999; }
+
+    .en-card { background: #fff; margin: 10px 12px 0; border-radius: 10px; padding: 14px; }
+    .en-card .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .en-card .name { font-size: 15px; font-weight: 600; color: #222; }
+    .en-card .status { flex-shrink: 0; font-size: 11px; border-radius: 3px; padding: 2px 7px; }
+    .en-card .status.usable { background: #eef7f1; color: #1a7f4b; }
+    .en-card .status.used_up { background: #f2f2f2; color: #999; }
+    .en-card .status.expired { background: #fff0eb; color: #c0392b; }
+    .en-card .meta { margin-top: 8px; font-size: 12px; color: #888; line-height: 1.7; }
+    .en-card .go { margin-top: 10px; text-align: right; font-size: 13px; color: #0c4da4; }
+
+    .mask { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: flex-end; z-index: 100; }
+    .mask.show { display: flex; }
+    .sheet { width: 100%; background: #f5f6f8; border-radius: 14px 14px 0 0; max-height: 84vh; overflow-y: auto; padding-bottom: 20px; }
+    .sheet .sheet-head { position: sticky; top: 0; background: #fff; padding: 14px 16px; display: flex; align-items: center; border-bottom: 1px solid #f0f0f0; }
+    .sheet .sheet-head .t { flex: 1; font-size: 15px; font-weight: 600; }
+    .sheet .sheet-head .x { font-size: 20px; color: #999; }
+    .ticket { background: #fff; margin: 10px 12px 0; border-radius: 10px; padding: 14px; }
+    .ticket .t-top { display: flex; justify-content: space-between; font-size: 13px; color: #666; }
+    .ticket .t-name { font-size: 15px; font-weight: 600; color: #222; margin-bottom: 6px; }
+    .ticket ul { margin: 8px 0; padding-left: 16px; font-size: 13px; color: #555; line-height: 1.8; }
+    .ticket .qr { text-align: center; margin-top: 10px; }
+    .ticket .qr img { width: 180px; height: 180px; }
+    .empty { padding: 60px 20px; text-align: center; color: #999; font-size: 14px; }
+  </style>
+</head>
+<body class="page">
+  <div class="en-head">
+    <div class="back" onclick="history.back()">‹</div>
+    <div class="title">我的权益包</div>
+  </div>
+  <div id="wrap"><div class="empty">加载中…</div></div>
+
+  <div class="mask" id="mask">
+    <div class="sheet">
+      <div class="sheet-head"><div class="t" id="sheetTitle">权益详情</div><div class="x" id="sheetClose">×</div></div>
+      <div id="sheetBody"></div>
+    </div>
+  </div>
+
+  <script src="/h5/js/api.js"></script>
+  <script>
+    API.renderTabBar();
+
+    if (!API.AuthAPI.signedIn()) {
+      location.replace('/h5/login.html?returnTo=' + encodeURIComponent(location.pathname));
+    }
+
+    const STATUS = { usable: '可使用', used_up: '已用完', expired: '已过期' };
+
+    async function load() {
+      const wrap = document.getElementById('wrap');
+      try {
+        const data = await API.MemberAPI.entitlements();
+        const rows = data.rows || [];
+        if (!rows.length) { wrap.innerHTML = '<div class="empty">还没有权益包<br><span style="font-size:12px;">购买特惠套餐后会在这里生成旅游券</span></div>'; return; }
+        wrap.innerHTML = `
+          <div class="en-sum">
+            <div><b>${data.total || 0}</b><span>全部套餐</span></div>
+            <div><b>${data.usable || 0}</b><span>可使用</span></div>
+          </div>
+          ${rows.map(r => `
+            <div class="en-card" data-order="${API.escapeHtml(r.orderId)}">
+              <div class="top">
+                <div class="name">${API.escapeHtml(r.productName || '套餐权益')}</div>
+                <span class="status ${API.escapeHtml(r.status)}">${STATUS[r.status] || r.status}</span>
+              </div>
+              <div class="meta">
+                共 ${r.ticketCount || 0} 张券，剩余 ${r.remaining || 0} 次权益<br>
+                ${r.expireAt ? '有效期至 ' + API.escapeHtml(String(r.expireAt).slice(0, 10)) + (r.daysLeft > 0 ? '（剩 ' + r.daysLeft + ' 天）' : '') : ''}
+              </div>
+              <div class="go">查看券码 ›</div>
+            </div>
+          `).join('')}
+        `;
+        wrap.querySelectorAll('[data-order]').forEach(el => {
+          el.addEventListener('click', () => openDetail(el.dataset.order));
+        });
+      } catch (err) {
+        if (err.code === 401) { location.replace('/h5/login.html?returnTo=' + encodeURIComponent(location.pathname)); return; }
+        wrap.innerHTML = `<div class="empty">加载失败：${API.escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    async function openDetail(orderId) {
+      const sheetBody = document.getElementById('sheetBody');
+      document.getElementById('sheetTitle').textContent = '权益详情';
+      sheetBody.innerHTML = '<div class="empty">加载中…</div>';
+      document.getElementById('mask').classList.add('show');
+      try {
+        const view = await API.MemberAPI.entitlement(orderId);
+        const tickets = view.tickets || [];
+        if (!tickets.length) { sheetBody.innerHTML = '<div class="empty">暂无可用券</div>'; return; }
+        sheetBody.innerHTML = tickets.map(t => `
+          <div class="ticket">
+            <div class="t-top">
+              <span>第 ${t.seq} 张</span>
+              <span>${API.escapeHtml(t.statusName || STATUS[t.status] || t.status)}</span>
+            </div>
+            <ul>
+              ${(t.items || []).map(it => `<li>${API.escapeHtml(it.name || it.kind || '权益')} × ${it.remaining !== undefined ? it.remaining : (it.totalQty || '')}</li>`).join('')}
+            </ul>
+            ${t.expireAt ? `<div class="t-top"><span>有效期至 ${API.escapeHtml(String(t.expireAt).slice(0, 10))}</span></div>` : ''}
+            ${t.qrImage ? `<div class="qr"><img src="${t.qrImage}" alt="核销二维码"><div style="font-size:12px;color:#999;margin-top:6px;">到店出示给店员扫码核销</div></div>` : ''}
+          </div>
+        `).join('');
+      } catch (err) {
+        sheetBody.innerHTML = `<div class="empty">加载失败：${API.escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    document.getElementById('sheetClose').addEventListener('click', () => document.getElementById('mask').classList.remove('show'));
+    document.getElementById('mask').addEventListener('click', e => { if (e.target.id === 'mask') document.getElementById('mask').classList.remove('show'); });
+
+    load();
+  </script>
+</body>
+</html>

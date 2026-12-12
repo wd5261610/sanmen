@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>渔洲易选商城</title>
+  <link rel="stylesheet" href="/h5/css/style.css">
+</head>
+<body class="page page-home">
+  <div class="page-header">
+    <div class="search-box">
+      <div class="search-symbol"></div>
+      <input class="search-input" id="keyword" placeholder="搜索全网商品" maxlength="80" aria-label="搜索全网商品">
+      <button class="search-button" id="searchBtn">搜索</button>
+    </div>
+  </div>
+
+  <div class="content">
+    <div id="bannerWrap"></div>
+    <div id="announcementWrap"></div>
+    <div id="promotionsWrap"></div>
+    <div id="productsWrap"><div class="loading">加载中...</div></div>
+  </div>
+
+  <script src="/h5/js/api.js"></script>
+  <script>
+    // 二维码入口可能带 ?ref=<邀请码>：先落地保存，用户逛完再注册也不会丢推荐关系
+    API.RefAPI.capture();
+    API.renderTabBar();
+
+    let banners = [];
+    let bannerIndex = 0;
+    let bannerTimer = null;
+
+    // 小程序路径 → H5 路径转换
+    function toAssetUrl(p) {
+      if (!p) return '';
+      if (p.startsWith('http://') || p.startsWith('https://') || p.startsWith('/uploads/')) return p;
+      if (p.startsWith('/assets/')) return '/h5' + p;
+      return p;
+    }
+
+    async function render() {
+      try {
+        const data = await API.ShopAPI.home();
+
+        // 分类数组 → { id: { name } } 映射
+        const cat = {};
+        (data.categories || []).forEach(c => { cat[c.id] = { name: c.name }; });
+
+        // Banner
+        banners = (data.banners || []).map(b => ({ ...b, image: toAssetUrl(b.image) }));
+        if (banners.length) {
+          const wrap = document.getElementById('bannerWrap');
+          wrap.innerHTML = `
+            <div class="hero">
+              <a href="/h5/discover.html">
+                <img src="${banners[0].image || ''}" alt="" id="heroImg">
+              </a>
+              <div class="banner-dots">
+                ${banners.map((_, i) => `<div class="banner-dot ${i === 0 ? 'selected' : ''}" data-i="${i}"></div>`).join('')}
+              </div>
+            </div>
+          `;
+          bannerTimer = setInterval(() => {
+            bannerIndex = (bannerIndex + 1) % banners.length;
+            document.getElementById('heroImg').src = banners[bannerIndex].image;
+            document.querySelectorAll('.banner-dot').forEach((d, i) => d.classList.toggle('selected', i === bannerIndex));
+          }, 3000);
+          document.querySelectorAll('.banner-dot').forEach(d => {
+            d.addEventListener('click', () => {
+              bannerIndex = Number(d.dataset.i);
+              document.getElementById('heroImg').src = banners[bannerIndex].image;
+              document.querySelectorAll('.banner-dot').forEach((dd, i) => dd.classList.toggle('selected', i === bannerIndex));
+            });
+          });
+        }
+
+        // 公告（announcement 是对象）
+        const ann = data.announcement;
+        const annText = (ann && (ann.content || ann.name)) || '';
+        if (annText) {
+          document.getElementById('announcementWrap').innerHTML = `
+            <div class="announcement">
+              <div class="announcement-label">今日\n公告</div>
+              <div class="announcement-divider"></div>
+              <div class="announcement-copy">${API.escapeHtml(annText)}</div>
+              <div class="chevron"></div>
+            </div>
+          `;
+        }
+
+        // 专区卡片
+        document.getElementById('promotionsWrap').innerHTML = `
+          <div class="promotions">
+            <div class="top-cards">
+              <a class="art-card savings-card" href="/h5/discover.html?cat=savings">
+                <div class="promotion-body savings-artwork">
+                  <img class="savings-cover" src="/h5/assets/home-savings-yupin.jpg" alt="">
+                  <div class="section-title"><div class="section-title-label">${API.escapeHtml(cat.savings?.name || '自营专区')}</div></div>
+                </div>
+              </a>
+              <a class="art-card gift-card" href="/h5/discover.html?cat=gifts">
+                <div class="promotion-body gift-artwork">
+                  <div class="gift-cover-frame"><img class="gift-cover" src="/h5/assets/home-special-haishen.jpg" alt=""></div>
+                  <div class="section-title"><div class="section-title-label">${API.escapeHtml(cat.gifts?.name || '特惠套餐')}</div></div>
+                </div>
+              </a>
+            </div>
+            <a class="art-card bestsellers-card" href="/h5/offline.html">
+              <div class="promotion-body">
+                <div class="bestseller-images">
+                  <img class="bestseller-image" src="/h5/assets/home-bestseller-299a.jpg" alt="">
+                  <img class="bestseller-image" src="/h5/assets/home-bestseller-fish.jpg" alt="">
+                  <img class="bestseller-image" src="/h5/assets/home-bestseller-salmon.jpg" alt="">
+                </div>
+                <div class="section-title"><div class="section-title-label">${API.escapeHtml(cat.bestsellers?.name || '门店热卖')}</div></div>
+              </div>
+            </a>
+            <a class="art-card benefits-card" href="/h5/discover.html">
+              <div class="promotion-body">
+                <div class="promotion-panel strip-panel">
+                  <img class="strip-photo" src="/h5/assets/product-shrimp.png" alt="">
+                  <img class="strip-photo" src="/h5/assets/product-shellfish.png" alt="">
+                  <span class="strip-copy">惠及大众</span>
+                  <img class="strip-photo" src="/h5/assets/home-benefit-white-fish.png" alt="">
+                  <img class="strip-photo" src="/h5/assets/home-benefit-skewers.png" alt="">
+                </div>
+                <div class="section-title"><div class="section-title-label">${API.escapeHtml(cat.benefits?.name || '好物优选')}</div></div>
+              </div>
+            </a>
+            <div class="bottom-cards">
+              <a class="art-card group-card" href="/h5/group.html">
+                <div class="promotion-body">
+                  <img class="group-cover" src="/h5/assets/home-group-ss.jpg" alt="">
+                  <div class="section-title"><div class="section-title-label">${API.escapeHtml(cat.group?.name || '团购专区')}</div></div>
+                </div>
+              </a>
+              <a class="art-card frozen-card" href="/h5/barter.html">
+                <div class="promotion-body">
+                  <img class="frozen-cover" src="/h5/assets/home-barter-ship.jpg" alt="">
+                  <div class="section-title"><div class="section-title-label">易货交易</div></div>
+                </div>
+              </a>
+            </div>
+          </div>
+        `;
+
+        // 商品列表（homeProducts 优先，fallback 到 products）
+        const products = data.homeProducts || data.products || [];
+        if (products.length) {
+          document.getElementById('productsWrap').innerHTML = `
+            <div class="home-products">${products.map(API.renderProductCard).join('')}</div>
+          `;
+        } else {
+          document.getElementById('productsWrap').innerHTML = '<div class="empty">暂无商品</div>';
+        }
+      } catch (err) {
+        document.getElementById('productsWrap').innerHTML = `<div class="error">加载失败：${API.escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    // 搜索
+    document.getElementById('searchBtn').addEventListener('click', () => {
+      const kw = document.getElementById('keyword').value.trim();
+      if (kw) location.href = '/h5/discover.html?kw=' + encodeURIComponent(kw);
+    });
+    document.getElementById('keyword').addEventListener('keydown', e => {
+      if (e.key === 'Enter') document.getElementById('searchBtn').click();
+    });
+
+    render();
+  </script>
+</body>
+</html>

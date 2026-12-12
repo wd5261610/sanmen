@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>商品详情</title>
+  <link rel="stylesheet" href="/h5/css/style.css">
+  <style>
+    .detail-hero { position: relative; width: 100%; height: 320px; background: #fff; overflow: hidden; }
+    .hero-track { display: flex; width: 100%; height: 100%; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+    .hero-track::-webkit-scrollbar { display: none; }
+    .hero-track img { flex: 0 0 100%; width: 100%; height: 100%; object-fit: contain; background: #fff; scroll-snap-align: start; }
+    .hero-counter { position: absolute; right: 12px; bottom: 12px; padding: 2px 8px; border-radius: 10px; background: rgba(0,0,0,.45); color: #fff; font-size: 12px; line-height: 1.5; }
+    .detail-price-band {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 14px 16px; background: #fff; margin-top: 8px;
+    }
+    .detail-price-line { display: flex; align-items: baseline; gap: 4px; }
+    .detail-price-tag {
+      font-size: 12px; color: #fff; background: #0c4da4; padding: 2px 6px; border-radius: 2px;
+    }
+    .detail-member-price {
+      color: #ff360c; font-size: 22px; font-weight: 700; font-family: "Roboto", Arial, sans-serif;
+    }
+    .detail-market { color: #a4a4a4; font-size: 13px; text-decoration: line-through; margin-top: 4px; }
+    .detail-delivery { font-size: 12px; color: #ff360c; margin-top: 4px; }
+    .detail-sales { color: #888; font-size: 12px; }
+    .detail-info { background: #fff; padding: 14px 16px; margin-top: 8px; }
+    .detail-title-row { display: flex; justify-content: space-between; align-items: center; }
+    .detail-title-row text:first-child { font-size: 18px; font-weight: 600; color: #292929; flex: 1; }
+    .detail-info-row {
+      display: flex; align-items: center; padding: 12px 0;
+      border-bottom: 0.5px solid #f0f0f0; font-size: 13px; color: #292929;
+      text-align: left;
+    }
+    .detail-info-row:last-of-type { border-bottom: none; }
+    .detail-info-row img { width: 20px; height: 20px; margin-right: 10px; }
+    .detail-info-label { flex-shrink: 0; width: 36px; color: #666; }
+    .detail-info-value { flex: 1; color: #292929; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .detail-info-row::after { content: '›'; color: #ccc; margin-left: 4px; font-size: 16px; }
+    .detail-delivery-row { color: #888; font-size: 12px; padding: 4px 0; }
+    .detail-spec-chips { display: flex; gap: 8px; margin-top: 10px; }
+    .detail-spec-chips text {
+      font-size: 12px; color: #666; background: #f0f0f0;
+      padding: 4px 10px; border-radius: 12px;
+    }
+    .detail-content-wrap { background: #fff; padding: 16px; margin-top: 8px; }
+    .detail-divider-title {
+      display: block; font-size: 15px; font-weight: 600; color: #292929;
+      margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #f0f0f0;
+    }
+    .detail-description-text { color: #555; font-size: 14px; line-height: 1.7; }
+    .detail-description img { max-width: 100%; border-radius: 6px; margin-top: 8px; }
+
+    /* 底部购买栏 */
+    .detail-footer {
+      position: fixed; left: 0; right: 0; bottom: calc(59px + env(safe-area-inset-bottom));
+      height: 54px; background: #fff; border-top: 0.5px solid #eee;
+      display: flex; align-items: center; padding: 0 12px; gap: 8px;
+      z-index: 29;
+    }
+    .detail-footer button {
+      display: flex; flex-direction: column; align-items: center;
+      padding: 0 10px; font-size: 11px; color: #666;
+    }
+    .detail-footer button img { width: 22px; height: 22px; margin-bottom: 2px; object-fit: contain; }
+    /* 提高优先级覆盖 .detail-footer button 的 11px/#666/纵向 flex */
+    .detail-footer .detail-buy {
+      flex: 1; min-width: 0; height: 40px; padding: 0;
+      background: #ff360c; color: #fff;
+      border-radius: 20px; font-size: 16px; font-weight: 600;
+      display: block; line-height: 40px; text-align: center;
+    }
+    .detail-footer .detail-buy:disabled { background: #ccc; color: #fff; }
+
+    /* SKU 弹窗 */
+    .sku-mask {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+      z-index: 100; display: none; align-items: flex-end;
+    }
+    .sku-mask.show { display: flex; }
+    .sku-sheet {
+      width: 100%; background: #fff; border-radius: 12px 12px 0 0;
+      padding: 20px 16px 30px; max-height: 80vh; overflow-y: auto;
+    }
+    .sku-close {
+      float: right; width: 28px; height: 28px; font-size: 20px; color: #999;
+    }
+    .sku-summary { display: flex; gap: 12px; clear: both; padding-top: 10px; }
+    .sku-summary img { width: 90px; height: 90px; border-radius: 8px; object-fit: cover; background: #f0f0f0; }
+    .sku-summary > div { flex: 1; font-size: 14px; line-height: 1.8; }
+    .sku-price { font-size: 20px; font-weight: 700; color: #ff360c; font-family: "Roboto", Arial, sans-serif; }
+    .sku-muted { color: #888; }
+    .sku-options { margin-top: 16px; }
+    .sku-options > text { display: block; font-size: 14px; color: #666; margin-bottom: 8px; }
+    .sku-options > div { display: flex; flex-wrap: wrap; gap: 8px; }
+    .sku-options button {
+      padding: 8px 16px; border: 1px solid #e0e0e0; border-radius: 20px;
+      font-size: 13px; color: #333; background: #fff;
+    }
+    .sku-options button.selected { border-color: #0c4da4; background: #e8f0fb; color: #0c4da4; }
+    .sku-quantity { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; font-size: 14px; }
+    .sku-quantity > div { display: flex; align-items: center; gap: 12px; }
+    .sku-quantity button {
+      width: 30px; height: 30px; border: 1px solid #ddd; border-radius: 4px; background: #fff; font-size: 16px;
+    }
+    .sku-done { width: 100%; height: 44px; background: #ff360c; color: #fff; border-radius: 22px; font-size: 15px; font-weight: 600; margin-top: 20px; }
+    .sku-done:disabled { background: #ccc; }
+  </style>
+</head>
+<body class="page page-detail">
+  <div id="mainWrap"><div class="loading">加载中...</div></div>
+
+  <div class="sku-mask" id="skuMask">
+    <div class="sku-sheet" id="skuSheet">
+      <button class="sku-close" id="skuClose">×</button>
+      <div class="sku-summary" id="skuSummary"></div>
+      <div class="sku-options" id="skuOptions"></div>
+      <div class="sku-quantity">
+        <span>购买数量</span>
+        <div>
+          <button data-delta="-1" id="qtyMinus">−</button>
+          <span id="qtyVal">1</span>
+          <button data-delta="1" id="qtyPlus">+</button>
+        </div>
+      </div>
+      <button class="sku-done" id="skuDone">确定</button>
+    </div>
+  </div>
+
+  <script src="/h5/js/api.js"></script>
+  <script>
+    API.renderTabBar();
+
+    const id = API.getQuery('id');
+    let product = null;
+    let selectedSkuId = '';
+    let quantity = 1;
+    let purchasable = false;
+    let pickedSku = null;
+    let baseHeroImages = [];
+    let heroImages = [];
+
+    // 小程序商品详情的多图轮播：优先用规格自己的主图，否则「规格图 + 商品主图组」
+    function heroImagesFor(sku, base) {
+      const own = (sku && Array.isArray(sku.mainImages) ? sku.mainImages : []).filter(Boolean).map(API.toAssetUrl);
+      if (own.length) return own;
+      const shot = sku && (sku.heroImage || sku.image) ? API.toAssetUrl(sku.heroImage || sku.image) : '';
+      return shot ? [shot].concat(base.filter(url => url !== shot)) : base;
+    }
+
+    function setHero() {
+      const hero = document.getElementById('hero');
+      if (!hero) return;
+      const total = heroImages.length;
+      hero.innerHTML = `
+        <div class="hero-track" id="heroTrack">
+          ${heroImages.map(src => `<img src="${API.escapeHtml(src)}" alt="" onerror="this.style.background='#fff'">`).join('')}
+        </div>
+        ${total > 1 ? `<div class="hero-counter" id="heroCounter">1/${total}</div>` : ''}
+      `;
+      if (total <= 1) return;
+      const track = document.getElementById('heroTrack');
+      const counter = document.getElementById('heroCounter');
+      const sync = () => {
+        const index = Math.max(0, Math.min(total - 1, Math.round(track.scrollLeft / track.clientWidth)));
+        counter.textContent = (index + 1) + '/' + total;
+      };
+      track.addEventListener('scroll', sync, { passive: true });
+      sync();
+    }
+
+    async function render() {
+      const wrap = document.getElementById('mainWrap');
+      if (!id) { wrap.innerHTML = '<div class="error">缺少商品参数</div>'; return; }
+      try {
+        product = await API.ShopAPI.product(id);
+        purchasable = Boolean(product.pickupPrice) && Number(product.stock || 0) > 0;
+        const skus = product.skus || [];
+
+        // 选中 SKU
+        pickedSku = skus[0] || null;
+        if (skus.length) selectedSkuId = pickedSku.id;
+
+        baseHeroImages = (Array.isArray(product.mainImages) && product.mainImages.length
+          ? product.mainImages
+          : [product.image || (Array.isArray(product.hero) ? product.hero[0] : product.hero)])
+          .filter(Boolean).map(API.toAssetUrl);
+        heroImages = heroImagesFor(pickedSku, baseHeroImages);
+        const retailPrice = Number(product.retailPrice || 0);
+        const pickupPrice = Number(pickedSku?.price || product.pickupPrice || 0);
+        const deliveryPrice = Number(product.deliveryPrice || 0);
+        const detailImgs = (product.detailImages || []).map(API.toAssetUrl);
+
+        wrap.innerHTML = `
+          <div class="detail-hero" id="hero"></div>
+          <div class="detail-price-band">
+            <div>
+              <div class="detail-price-line">
+                ${!product.pickupDisabled ? '<span class="detail-price-tag">自提</span>' : ''}
+                <span class="detail-member-price">${pickupPrice > 0 ? '¥ ' + pickupPrice.toFixed(2) : '价格待配置'}</span>
+              </div>
+              ${product.pickupDisabled && pickupPrice > 0 ? `<div class="detail-delivery">仅支持配送 ¥${deliveryPrice.toFixed(2)}</div>` : ''}
+              ${!product.pickupDisabled && deliveryPrice !== pickupPrice && deliveryPrice > 0 ? `<div class="detail-delivery">配送价 ¥${deliveryPrice.toFixed(2)} 起（含运费）</div>` : ''}
+              ${retailPrice > pickupPrice ? `<div class="detail-market">市场价 <span>¥${retailPrice.toFixed(2)}</span></div>` : ''}
+            </div>
+            ${product.sales ? `<span class="detail-sales">月销 ${product.sales}</span>` : ''}
+          </div>
+
+          <div class="detail-info">
+            <div class="detail-title-row">
+              <text>${API.escapeHtml(product.name)}</text>
+            </div>
+            ${product.subtitle ? '<div class="detail-delivery-row">' + API.escapeHtml(product.subtitle) + '</div>' : ''}
+            <button class="detail-info-row" id="openSpecs">
+              <span class="detail-info-label">选择</span>
+              <span class="detail-info-value">已选 ${pickedSku?.name || '常规'}</span>
+            </button>
+            ${skus.length ? `<div class="detail-spec-chips"><text>${API.escapeHtml(pickedSku?.name || '常规')}</text><text>可选择 ${skus.length} 个规格</text></div>` : ''}
+          </div>
+
+          <div class="detail-content-wrap">
+            <div class="detail-divider-title">产品详情</div>
+            <div class="detail-description-text">
+              ${product.description ? `<p>${API.escapeHtml(product.description)}</p>` : ''}
+              ${product.content ? `<div style="margin-top:8px;">${product.content}</div>` : ''}
+              ${detailImgs.length ? detailImgs.map(src => `<img src="${API.escapeHtml(src)}" alt="">`).join('') : ''}
+            </div>
+          </div>
+
+          <div class="detail-footer">
+            <button onclick="location.href='/h5/index.html'">
+              <img src="/h5/assets/detail-icon-shop.png" alt="">
+              <span>店铺</span>
+            </button>
+            <button onclick="alert('客服电话: 400-xxx-xxxx')">
+              <img src="/h5/assets/detail-icon-support.png" alt="">
+              <span>客服</span>
+            </button>
+            <button class="detail-buy" id="buyBtn" ${!purchasable ? 'disabled' : ''}>
+              ${!purchasable ? '暂未开放购买' : Number(product.stock || 0) < 1 ? '暂不可购买' : '立即购买'}
+            </button>
+          </div>
+        `;
+
+        setHero();
+
+        // 绑定事件
+        document.getElementById('openSpecs').addEventListener('click', openSkuSheet);
+        document.getElementById('buyBtn').addEventListener('click', () => {
+          if (!purchasable) return;
+          openSkuSheet(true);
+        });
+      } catch (err) {
+        wrap.innerHTML = `<div class="error">加载失败：${API.escapeHtml(err.message)}<button onclick="location.reload()" class="btn btn-outline" style="margin-top:12px;width:auto;display:inline-block;padding:8px 24px;">重新加载</button></div>`;
+      }
+    }
+
+    /* ========== SKU 弹窗 ========== */
+    function openSkuSheet(immediateBuy) {
+      const skus = product.skus || [];
+      const summary = document.getElementById('skuSummary');
+      const options = document.getElementById('skuOptions');
+      const sku = pickedSku;
+      const skuPrice = Number(sku?.price || product.pickupPrice || 0);
+      const stock = Number(sku?.stock || product.stock || 0);
+      // 规格弹窗的图片必须在函数内取：render 内的局部变量在这里访问不到
+      const skuImage = API.toAssetUrl(sku?.image || product.image || '');
+
+      summary.innerHTML = `
+        <img src="${API.escapeHtml(skuImage)}" alt="">
+        <div>
+          <div class="sku-price">¥ ${skuPrice.toFixed(2)}</div>
+          <div class="sku-muted">库存 ${stock} 件</div>
+          <div>已选择 <strong>${API.escapeHtml(sku?.name || '常规')}</strong></div>
+        </div>
+      `;
+
+      if (skus.length) {
+        let h = '<text>商品规格</text><div>';
+        skus.forEach(s => {
+          h += `<button data-sku="${s.id}" class="${s.id === selectedSkuId ? 'selected' : ''}">${API.escapeHtml(s.name)}</button>`;
+        });
+        h += '</div>';
+        options.innerHTML = h;
+        options.querySelectorAll('button[data-sku]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            selectedSkuId = btn.dataset.sku;
+            pickedSku = skus.find(s => s.id === selectedSkuId);
+            heroImages = heroImagesFor(pickedSku, baseHeroImages);
+            setHero();
+            openSkuSheet(immediateBuy); // 重新渲染
+          });
+        });
+      } else {
+        options.innerHTML = '<text>商品规格</text><div><button class="selected">常规</button></div>';
+      }
+
+      quantity = Math.min(quantity, stock);
+      document.getElementById('qtyVal').textContent = quantity;
+      document.getElementById('qtyMinus').disabled = quantity <= 1;
+      document.getElementById('qtyPlus').disabled = quantity >= stock;
+
+      document.getElementById('skuMask').classList.add('show');
+
+      // 完成按钮
+      const done = document.getElementById('skuDone');
+      done.disabled = quantity > stock;
+      done.onclick = () => {
+        document.getElementById('skuMask').classList.remove('show');
+        location.href = `/h5/order.html?productId=${encodeURIComponent(product.id || product.name)}&skuId=${encodeURIComponent(selectedSkuId)}&skuName=${encodeURIComponent(pickedSku?.name || '')}&qty=${quantity}`;
+      };
+    }
+
+    document.getElementById('skuClose').addEventListener('click', () => {
+      document.getElementById('skuMask').classList.remove('show');
+    });
+    document.getElementById('skuMask').addEventListener('click', (e) => {
+      if (e.target.id === 'skuMask') document.getElementById('skuMask').classList.remove('show');
+    });
+    document.getElementById('qtyMinus').addEventListener('click', () => {
+      if (quantity > 1) { quantity--; openSkuSheet(); }
+    });
+    document.getElementById('qtyPlus').addEventListener('click', () => {
+      if (pickedSku && quantity < Number(pickedSku.stock || product.stock || 0)) { quantity++; openSkuSheet(); }
+    });
+
+    render();
+  </script>
+</body>
+</html>

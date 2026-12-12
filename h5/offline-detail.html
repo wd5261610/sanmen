@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>门店详情</title>
+  <link rel="stylesheet" href="/h5/css/style.css">
+  <style>
+    .sd-head { position: sticky; top: 0; z-index: 12; background: #0c4da4; color: #fff; padding: 12px 14px; display: flex; align-items: center; }
+    .sd-head .back { width: 36px; font-size: 20px; line-height: 1; }
+    .sd-head .title { flex: 1; font-size: 16px; font-weight: 600; text-align: center; margin-right: 36px; }
+
+    .sd-cover { width: 100%; height: 190px; object-fit: cover; background: #eef2f7; display: block; }
+    .sd-card { background: #fff; margin: -18px 12px 0; border-radius: 12px; padding: 16px; position: relative; box-shadow: 0 4px 16px rgba(12,77,164,.08); }
+    .sd-card h1 { font-size: 18px; font-weight: 700; color: #222; }
+    .sd-card .cat { display: inline-block; margin-top: 8px; font-size: 11px; color: #0c4da4; background: #eef4fd; border-radius: 3px; padding: 2px 7px; }
+    .sd-card .line { margin-top: 10px; font-size: 13px; color: #666; line-height: 1.7; }
+    .sd-actions { display: flex; gap: 10px; margin-top: 14px; }
+    .sd-actions a { flex: 1; text-align: center; font-size: 14px; padding: 10px 0; border-radius: 20px; }
+    .sd-actions .ghost { background: #f2f5f9; color: #0c4da4; }
+    .sd-actions .solid { background: #0c4da4; color: #fff; }
+
+    .sd-title { display: flex; align-items: baseline; justify-content: space-between; padding: 18px 14px 8px; }
+    .sd-title .t { font-size: 16px; font-weight: 600; }
+    .sd-title .s { font-size: 12px; color: #999; }
+
+    .pd-card { display: flex; gap: 10px; background: #fff; margin: 0 12px 10px; border-radius: 10px; padding: 12px; }
+    .pd-card img { width: 88px; height: 88px; border-radius: 8px; object-fit: cover; background: #f0f0f0; }
+    .pd-card .meta { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .pd-card .name { font-size: 14px; color: #222; line-height: 1.4; }
+    .pd-card .price { margin-top: 6px; color: #ff360c; font-size: 17px; font-weight: 700; font-family: "Roboto", Arial, sans-serif; }
+    .pd-card .stock { margin-top: auto; font-size: 11px; color: #999; }
+
+    .mask { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: flex-end; z-index: 100; }
+    .mask.show { display: flex; }
+    .sheet { width: 100%; background: #fff; border-radius: 14px 14px 0 0; max-height: 84vh; overflow-y: auto; padding: 16px 16px 0; }
+    .sheet-head { display: flex; align-items: flex-start; gap: 10px; }
+    .sheet-head h3 { flex: 1; min-width: 0; font-size: 16px; font-weight: 600; margin-bottom: 8px; }
+    .sheet-x { flex-shrink: 0; width: 28px; height: 28px; font-size: 20px; line-height: 1; color: #999; }
+    .sheet-bar { position: sticky; bottom: 0; z-index: 2; display: flex; align-items: center; gap: 12px; margin: 14px -16px 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid #eee; }
+    .sheet-bar .sum { flex: 1; font-size: 13px; color: #666; }
+    .sheet-bar .sum b { color: #ff360c; font-size: 20px; font-family: "Roboto", Arial, sans-serif; }
+    .sheet-bar .buy { flex-shrink: 0; width: 150px; height: 44px; margin: 0; border-radius: 6px; background: #0c4da4; color: #fff; font-size: 16px; font-weight: 600; }
+    .sheet h3 { font-size: 16px; font-weight: 600; margin-bottom: 8px; }
+    .sheet .price { color: #ff360c; font-size: 20px; font-weight: 700; }
+    .sheet .notice { margin-top: 10px; font-size: 12px; color: #8a6100; background: #fff8e6; border: 1px solid #f3dca6; border-radius: 8px; padding: 10px; line-height: 1.7; }
+    .sheet .desc { margin-top: 10px; font-size: 13px; color: #555; line-height: 1.7; white-space: pre-wrap; }
+    .sheet img.detail { width: 100%; border-radius: 8px; margin-top: 8px; }
+    .sheet .close { width: 100%; height: 42px; margin-top: 10px; border-radius: 21px; background: #f2f5f9; color: #333; font-size: 15px; }
+    .empty { padding: 50px 20px; text-align: center; color: #999; font-size: 13px; }
+  </style>
+</head>
+<body class="page">
+  <div class="sd-head">
+    <div class="back" onclick="history.back()">‹</div>
+    <div class="title">门店详情</div>
+  </div>
+  <div id="wrap"><div class="empty">加载中…</div></div>
+
+  <div class="mask" id="mask">
+    <div class="sheet" id="sheet"></div>
+  </div>
+
+  <script src="/h5/js/api.js"></script>
+  <script>
+    API.renderTabBar();
+
+    const storeId = API.getQuery('id');
+    let store = null;
+
+    function money(v) {
+      return '¥' + Number(v || 0).toFixed(2);
+    }
+
+    async function load() {
+      const wrap = document.getElementById('wrap');
+      if (!storeId) { wrap.innerHTML = '<div class="empty">缺少门店参数</div>'; return; }
+      try {
+        store = await API.MemberAPI.store(storeId);
+        render();
+      } catch (err) {
+        wrap.innerHTML = `<div class="empty">加载失败：${API.escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function render() {
+      const s = store;
+      const products = s.products || [];
+      const cover = API.toAssetUrl(s.coverImage || s.image || '');
+      const navUrl = s.latitude && s.longitude
+        ? 'https://uri.amap.com/marker?position=' + s.longitude + ',' + s.latitude + '&name=' + encodeURIComponent(s.name || '门店')
+        : '';
+
+      document.getElementById('wrap').innerHTML = `
+        <img class="sd-cover" src="${API.escapeHtml(cover)}" alt="" onerror="this.style.background='#eef2f7'">
+        <div class="sd-card">
+          <h1>${API.escapeHtml(s.name || '门店')}</h1>
+          ${s.category ? `<span class="cat">${API.escapeHtml(s.category)}</span>` : ''}
+          <div class="line">${API.escapeHtml(s.city || '')}${s.address ? ' · ' + API.escapeHtml(s.address) : ''}</div>
+          ${s.phone ? `<div class="line">联系电话：${API.escapeHtml(s.phone)}</div>` : ''}
+          <div class="sd-actions">
+            ${s.phone ? `<a class="ghost" href="tel:${API.escapeHtml(s.phone)}">电话咨询</a>` : ''}
+            ${navUrl ? `<a class="solid" href="${navUrl}" target="_blank" rel="noopener">导航到店</a>` : ''}
+          </div>
+        </div>
+
+        <div class="sd-title">
+          <div class="t">门店商品</div>
+          <div class="s">${products.length} 款 · 到店自提</div>
+        </div>
+
+        ${products.length ? products.map(p => {
+          const price = p.unitCents !== undefined ? Number(p.unitCents) / 100 : Number(p.price || 0);
+          return `<div class="pd-card" data-p="${API.escapeHtml(p.id)}">
+            <img src="${API.escapeHtml(API.toAssetUrl(p.image || ''))}" alt="" onerror="this.style.background='#f0f0f0'">
+            <div class="meta">
+              <div class="name">${API.escapeHtml(p.name)}</div>
+              <div class="price">${money(price)}</div>
+              <div class="stock">库存 ${p.stock === undefined ? '—' : p.stock}${p.validityText ? ' · ' + API.escapeHtml(p.validityText) : ''}</div>
+            </div>
+          </div>`;
+        }).join('') : '<div class="empty">该门店暂无在售商品</div>'}
+      `;
+
+      document.querySelectorAll('[data-p]').forEach(el => {
+        el.addEventListener('click', () => openProduct(el.dataset.p));
+      });
+    }
+
+    function openProduct(id) {
+      const p = (store.products || []).find(x => x.id === id);
+      if (!p) return;
+      const price = p.unitCents !== undefined ? Number(p.unitCents) / 100 : Number(p.price || 0);
+      const detailImages = (p.detailImages || []).map(API.toAssetUrl);
+      document.getElementById('sheet').innerHTML = `
+        <div class="sheet-head">
+          <h3>${API.escapeHtml(p.name)}</h3>
+          <button class="sheet-x" onclick="document.getElementById('mask').classList.remove('show')">×</button>
+        </div>
+        <div class="price">${money(price)}</div>
+        ${p.paymentNotice ? `<div class="notice">${API.escapeHtml(p.paymentNotice)}</div>` : ''}
+        ${p.description ? `<div class="desc">${API.escapeHtml(p.description)}</div>` : ''}
+        ${detailImages.map(src => `<img class="detail" src="${API.escapeHtml(src)}" alt="">`).join('')}
+        <div class="notice">门店商品为到店自提商品，付款后生成提货码到店核销。</div>
+        <div class="sheet-bar">
+          <div class="sum">商品合计 <b>${money(price)}</b></div>
+          <button class="buy" id="buyNow">确认购买</button>
+        </div>
+      `;
+      document.getElementById('buyNow').addEventListener('click', () => {
+        location.href = '/h5/offline-order.html?productId=' + encodeURIComponent(p.id);
+      });
+      document.getElementById('mask').classList.add('show');
+    }
+
+    document.getElementById('mask').addEventListener('click', e => {
+      if (e.target.id === 'mask') document.getElementById('mask').classList.remove('show');
+    });
+
+    load();
+  </script>
+</body>
+</html>

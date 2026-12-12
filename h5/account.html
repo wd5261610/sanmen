@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>我的</title>
+  <link rel="stylesheet" href="/h5/css/style.css">
+  <style>
+    body { background: #f3f3f3; }
+
+    /* ===== 头部（对齐小程序浅色渐变 + 波浪） ===== */
+    .me-header {
+      position: relative;
+      padding: 16px 16px 46px;
+      background:
+        radial-gradient(120% 60% at 0% 100%, rgba(255,255,255,.55) 0%, rgba(255,255,255,0) 60%),
+        radial-gradient(90% 50% at 100% 100%, rgba(255,255,255,.45) 0%, rgba(255,255,255,0) 55%),
+        linear-gradient(180deg, #fdf5f2 0%, #fbeade 55%, #f6ddce 100%);
+    }
+    .me-top { display: flex; justify-content: flex-end; gap: 16px; font-size: 12px; color: #8a7365; }
+    .me-top span { display: inline-flex; align-items: center; gap: 4px; }
+
+    .me-profile { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+    .me-avatar {
+      width: 62px; height: 62px; border-radius: 50%; background: #fff;
+      border: 2px solid #fff; box-shadow: 0 3px 10px rgba(160,120,90,.18);
+      overflow: hidden; flex-shrink: 0;
+    }
+    .me-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .me-name { font-size: 19px; font-weight: 700; color: #2b211c; display: flex; align-items: center; gap: 6px; }
+    .me-id { margin-top: 5px; font-size: 12px; color: #7b6455; display: flex; align-items: center; gap: 6px; }
+    .me-badge {
+      display: inline-block; margin-top: 7px; font-size: 11px; color: #8a6100;
+      background: rgba(255,255,255,.65); border: 1px solid #d8b071; border-radius: 3px;
+      padding: 2px 6px;
+    }
+    .me-guest-hint { font-size: 13px; color: #7b6455; margin-top: 6px; }
+
+    /* ===== 卡片通用 ===== */
+    .me-card { background: #fff; border-radius: 12px; margin: 0 12px 10px; overflow: hidden; }
+    .me-card.overlap { margin-top: -34px; position: relative; }
+    .me-card-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 14px 0; font-size: 15px; font-weight: 600; color: #333;
+    }
+    .me-card-head .side { font-size: 12px; color: #999; font-weight: 400; }
+
+    /* 账户总览 */
+    .me-accounts { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 0; padding: 16px 10px 14px; }
+    .me-account { text-align: center; }
+    .me-account b { display: block; font-size: 20px; font-weight: 700; color: #2b211c; font-family: "Roboto", Arial, sans-serif; }
+    .me-account span { display: block; margin-top: 5px; font-size: 12px; color: #999; }
+    .me-cert {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 14px; border-top: 1px solid #f4f4f4; font-size: 13px; color: #666;
+    }
+    .me-cert b { color: #2b211c; font-weight: 600; }
+
+    /* 订单四宫格 */
+    .me-orders { display: flex; padding: 16px 6px 18px; }
+    .me-order { flex: 1; text-align: center; position: relative; }
+    .me-order img { width: 27px; height: 27px; margin: 0 auto; object-fit: contain; display: block; }
+    .me-order span { display: block; margin-top: 7px; font-size: 12px; color: #555; }
+    .me-order .dot {
+      position: absolute; top: -4px; right: calc(50% - 22px); min-width: 15px; height: 15px;
+      padding: 0 4px; border-radius: 8px; background: #df1119; color: #fff;
+      font-size: 10px; line-height: 15px; text-align: center;
+    }
+    .me-order .dot:empty { display: none; }
+
+    /* 功能宫格 */
+    .me-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px 0; padding: 16px 6px 20px; }
+    .me-grid a { text-align: center; color: inherit; }
+    .me-grid img { width: 30px; height: 30px; margin: 0 auto 7px; display: block; object-fit: contain; }
+    .me-grid span { font-size: 12px; color: #555; line-height: 1.3; }
+
+    /* 渔家欢活动卡 */
+    .me-activity { padding: 15px 14px; }
+    .me-activity .act-head { display: flex; align-items: center; gap: 10px; }
+    .me-activity .act-icon { width: 36px; height: 36px; border-radius: 50%; background: #fff3f0; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .me-activity .act-icon img { width: 22px; height: 22px; object-fit: contain; }
+    .me-activity .act-title { font-size: 15px; font-weight: 600; color: #2b211c; }
+    .me-activity .act-sub { margin-top: 3px; font-size: 12px; color: #999; }
+    .me-activity .act-btn { margin-left: auto; flex-shrink: 0; font-size: 12px; color: #fff; background: #2f6fd0; border-radius: 16px; padding: 8px 16px; }
+    .me-activity .act-stats { display: flex; margin-top: 14px; padding-top: 12px; border-top: 1px solid #f4f4f4; }
+    .me-activity .act-stats div { flex: 1; text-align: center; }
+    .me-activity .act-stats b { display: block; font-size: 18px; font-weight: 700; color: #ff6b35; font-family: "Roboto", Arial, sans-serif; }
+    .me-activity .act-stats span { display: block; margin-top: 4px; font-size: 11px; color: #999; }
+
+    /* 两列 / 三列宫格 */
+    .me-gate { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; color: #8a5a00; background: #fff7e6; border: 1px solid #f1dfb5; border-radius: 8px; padding: 10px 12px; }
+    .me-gate a { flex-shrink: 0; color: #0c4da4; font-weight: 600; }
+    .me-grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; padding: 16px 8px 20px; }
+    .me-grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; padding: 16px 8px 20px; }
+    .me-grid2 a, .me-grid3 a { text-align: center; color: inherit; }
+    .me-grid2 img, .me-grid3 img { width: 34px; height: 34px; margin: 0 auto 8px; display: block; object-fit: contain; }
+    .me-grid2 span, .me-grid3 span { font-size: 12px; color: #555; line-height: 1.3; }
+
+    .me-logout { margin: 6px 12px 20px; }
+    .me-logout button {
+      width: 100%; height: 44px; border-radius: 22px; background: #fff;
+      color: #df1119; font-size: 15px;
+    }
+  </style>
+</head>
+<body class="page">
+  <div id="wrap">
+    <div class="me-header">
+      <div class="me-profile">
+        <div class="me-avatar"><img src="/h5/assets/account-avatar.png" alt=""></div>
+        <div>
+          <div class="me-name">加载中…</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/h5/js/api.js"></script>
+  <script>
+    API.renderTabBar();
+
+    let profile = null;
+    let center = null;
+    let staffStores = [];
+
+    const signedIn = API.AuthAPI.signedIn();
+
+    const ORDER_ITEMS = [
+      { key: 'unpaid', label: '待付款', icon: 'account-order-unpaid.png', href: '/h5/orders.html?tab=unpaid' },
+      { key: 'shipping', label: '待发货', icon: 'account-order-shipping.png', href: '/h5/orders.html?tab=shipping' },
+      { key: 'receiving', label: '待收货', icon: 'account-order-receiving.png', href: '/h5/orders.html?tab=receiving' },
+      { key: 'aftersales', label: '退货/售后', icon: 'account-order-aftersales.png', href: '/h5/aftersales.html' }
+    ];
+
+    // 更多服务（对齐小程序：地址管理 / 开票服务 / 提交反馈 / 客服中心）
+    const MORE = [
+      { label: '地址管理', icon: 'account-address.png', href: '/h5/addresses.html' },
+      { label: '开票服务', icon: 'account-invoice.png', soon: true },
+      { label: '提交反馈', icon: 'account-feedback.png', href: '/h5/requests.html' },
+      { label: '客服中心', icon: 'account-support.png', support: true }
+    ];
+    // 邀请好友（对齐小程序：分享好友 / 我的好友）
+    const INVITE = [
+      { label: '分享好友', icon: 'account-share.png', href: '/h5/invite.html' },
+      { label: '我的好友', icon: 'account-friends.png', href: '/h5/member-center.html?view=friends' }
+    ];
+    // 直营门店（对齐小程序：门店列表 / 我的门店 / 经营指引）
+    const STORES = [
+      { label: '门店列表', icon: 'account-merchant-linked.png', href: '/h5/offline.html' },
+      { label: '我的门店', icon: 'account-mall-document.png', href: '/h5/merchant.html' },
+      { label: '经营指引', icon: 'account-merchant-guide.png', href: '/h5/member-center.html?view=support' }
+    ];
+    function linkHtml(items) {
+      return items.map(g => {
+        let attr = 'href="javascript:;" data-soon="1"';
+        if (g.href) attr = `href="${g.href}"`;
+        else if (g.support) attr = 'href="#support" data-support="1"';
+        return `<a ${attr}><img src="${asset(g.icon)}" alt=""><span>${g.label}</span></a>`;
+      }).join('');
+    }
+
+    function asset(name) { return '/h5/assets/' + name; }
+
+    function render() {
+      const p = (center && center.profile) || profile || {};
+      const name = p.name || '会员';
+      const memberId = p.memberId || '';
+      const avatar = p.avatar ? '/api/member/media/' + p.avatar : '/h5/assets/account-avatar.png';
+      const accounts = (center && center.accounts) || [];
+      const counts = (profile && profile.counts) || {};
+      const cert = (profile && profile.subscriptionCertificate) || '—';
+
+      // 账户顺序对齐小程序：抵扣券 / 消费券 / 算力积分 / 消费积分
+      const ORDER = ['currency_cny', 'currency_xfq', 'currency_bdjf', 'currency_lmt'];
+      const LABELS = { currency_cny: '可用抵扣券余额', currency_xfq: '可用消费券余额', currency_bdjf: '算力积分', currency_lmt: '消费积分' };
+      const accountRows = ORDER.map(id => {
+        const row = accounts.find(a => a.id === id);
+        return { label: LABELS[id], value: row ? row.value : '0.00' };
+      });
+
+      const orderHtml = ORDER_ITEMS.map(o => `
+        <a class="me-order" href="${o.href}">
+          <img src="${asset(o.icon)}" alt="">
+          <span>${o.label}</span>
+          <em class="dot">${counts[o.key] ? counts[o.key] : ''}</em>
+        </a>`).join('');
+
+      const moreItems = staffStores.length
+        ? MORE.concat([{ label: '核销台', icon: 'account-merchant-guide.png', href: '/h5/staff.html' }])
+        : MORE;
+      const moreHtml = linkHtml(moreItems);
+      const inviteHtml = linkHtml(INVITE);
+      const storeHtml = linkHtml(STORES);
+      const act = (center && center.activity) || {};
+      const actAvailable = Boolean(act.available);
+      const actSub = actAvailable ? '你已获得活动参加资格' : '当前暂无进行中的活动';
+      const needInvite = Boolean(center && center.gate && center.gate.needInvite);
+
+      document.getElementById('wrap').innerHTML = `
+        <div class="me-header">
+          <div class="me-top">
+            <span data-go="/h5/member-center.html?view=messages">消息</span>
+            <span data-go="${signedIn ? '/h5/member-center.html?view=settings' : '/h5/login.html'}">设置</span>
+          </div>
+          <div class="me-profile" id="profileBox">
+            <div class="me-avatar"><img src="${avatar}" alt="" onerror="this.src='/h5/assets/account-avatar.png'"></div>
+            <div>
+              ${signedIn ? `
+                <div class="me-name">${API.escapeHtml(name)}</div>
+                <div class="me-id">会员ID：${API.escapeHtml(memberId)} <span data-copy="${API.escapeHtml(memberId)}" style="color:#0c4da4;">复制</span></div>
+                <span class="me-badge">${API.escapeHtml(p.memberTypeLabel || '普通会员')}</span>
+              ` : `
+                <div class="me-name">未登录</div>
+                <div class="me-guest-hint">点击登录会员</div>
+              `}
+            </div>
+          </div>
+        </div>
+
+        ${needInvite ? `<div class="me-card"><div class="me-gate">会员身份待激活，激活后才能下单<a href="/h5/member-center.html?view=activate">去激活 ›</a></div></div>` : ''}
+
+        <div class="me-card overlap">
+          <div class="me-card-head">账户总览<span class="side">渔洲易选商城</span></div>
+          <div class="me-accounts">
+            ${accountRows.map(a => `<div class="me-account"><b>${API.escapeHtml(String(a.value))}</b><span>${a.label}</span></div>`).join('')}
+          </div>
+          <div class="me-cert"><span>认购凭证</span><b>${API.escapeHtml(String(cert))}</b></div>
+        </div>
+
+        <div class="me-card">
+          <div class="me-card-head">我的订单<span class="side" data-go="/h5/orders.html">全部订单 ›</span></div>
+          <div class="me-orders">${orderHtml}</div>
+        </div>
+
+        <div class="me-card">
+          <div class="me-activity">
+            <div class="act-head">
+              <div class="act-icon"><img src="${asset('account-activity-gift.png')}" alt=""></div>
+              <div>
+                <div class="act-title">渔家欢</div>
+                <div class="act-sub">${actSub}</div>
+              </div>
+              <div class="act-btn" id="actBtn">活动说明 ›</div>
+            </div>
+            <div class="act-stats">
+              <div><b>${Number(act.teams || 0)}</b><span>已成团</span></div>
+              <div><b>${Number(act.pending || 0)}</b><span>未中团</span></div>
+              <div><b>${Number(act.won || 0)}</b><span>中奖</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="me-card">
+          <div class="me-card-head">邀请好友</div>
+          <div class="me-grid2">${inviteHtml}</div>
+        </div>
+
+        <div class="me-card">
+          <div class="me-card-head">直营门店</div>
+          <div class="me-grid3">${storeHtml}</div>
+        </div>
+
+        <div class="me-card">
+          <div class="me-card-head">更多服务</div>
+          <div class="me-grid">${moreHtml}</div>
+        </div>
+
+        ${signedIn ? `<div class="me-logout"><button id="logoutBtn">退出登录</button></div>` : ''}
+      `;
+
+      // 登录入口
+      const profileBox = document.getElementById('profileBox');
+      profileBox.addEventListener('click', () => {
+        if (!signedIn) location.href = '/h5/login.html?returnTo=' + encodeURIComponent('/h5/account.html');
+      });
+
+      // 复制会员号
+      document.querySelectorAll('[data-copy]').forEach(el => {
+        el.addEventListener('click', e => {
+          e.stopPropagation();
+          const text = el.dataset.copy;
+          if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => alert('会员ID已复制')).catch(() => {});
+        });
+      });
+
+      // 顶部与订单入口
+      document.querySelectorAll('[data-go]').forEach(el => {
+        el.addEventListener('click', e => { e.stopPropagation(); location.href = el.dataset.go; });
+      });
+
+      // 客服
+      document.querySelectorAll('[data-support]').forEach(el => {
+        el.addEventListener('click', e => { e.preventDefault(); alert('客服电话请见店铺公告，或到「意见反馈」留言，我们会尽快回复'); });
+      });
+
+      // 未开放功能（与小程序同位置，避免点了没反应）
+      document.querySelectorAll('[data-soon]').forEach(el => {
+        el.addEventListener('click', e => { e.preventDefault(); alert('该功能正在建设中，暂未开放'); });
+      });
+
+      // 活动说明
+      const actBtn = document.getElementById('actBtn');
+      if (actBtn) actBtn.addEventListener('click', () => {
+        const a = (center && center.activity) || {};
+        alert([
+          '渔家欢 · 拼团活动',
+          '已成团：' + Number(a.teams || 0) + ' 次',
+          '未中团：' + Number(a.pending || 0) + ' 次',
+          '中奖：' + Number(a.won || 0) + ' 次',
+          a.available ? '当前有可参与的拼团活动' : '当前暂无进行中的活动，请留意后续开放'
+        ].join('\n'));
+      });
+
+      const logoutBtn = document.getElementById('logoutBtn');
+      if (logoutBtn) logoutBtn.addEventListener('click', async () => {
+        await API.AuthAPI.logout();
+        location.href = '/h5/login.html';
+      });
+    }
+
+    async function load() {
+      if (!signedIn) { render(); return; }
+      try {
+        const [c, p, staff] = await Promise.all([
+          API.MemberAPI.center().catch(() => null),
+          API.MemberAPI.profile().catch(() => null),
+          API.MemberAPI.staffStores().catch(() => null)
+        ]);
+        center = c;
+        profile = p;
+        staffStores = (staff && staff.stores) || [];
+        render();
+      } catch (err) {
+        if (err.code === 401) { API.AuthAPI.setToken(''); render(); return; }
+        render();
+      }
+    }
+
+    load();
+  </script>
+</body>
+</html>

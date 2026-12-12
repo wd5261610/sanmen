@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>个人资料</title>
+  <link rel="stylesheet" href="/h5/css/style.css">
+  <style>
+    .pf-head { position: sticky; top: 0; z-index: 12; background: #0c4da4; color: #fff; padding: 12px 14px; display: flex; align-items: center; }
+    .pf-head .back { width: 36px; font-size: 20px; line-height: 1; }
+    .pf-head .title { flex: 1; font-size: 16px; font-weight: 600; text-align: center; margin-right: 36px; }
+
+    .pf-avatar { display: flex; flex-direction: column; align-items: center; padding: 22px 0 8px; background: #fff; }
+    .pf-avatar img { width: 76px; height: 76px; border-radius: 50%; object-fit: cover; background: #eef2f7; border: 2px solid #fff; box-shadow: 0 2px 12px rgba(0,0,0,.08); }
+    .pf-avatar .tip { margin-top: 8px; font-size: 12px; color: #0c4da4; }
+    .pf-avatar input[type=file] { display: none; }
+
+    .pf-card { background: #fff; margin-top: 10px; padding: 0 16px; }
+    .field { display: flex; align-items: center; min-height: 52px; border-bottom: 1px solid #f2f2f2; }
+    .field:last-child { border-bottom: none; }
+    .field label { flex-shrink: 0; width: 78px; font-size: 14px; color: #666; }
+    .field input { flex: 1; border: none; outline: none; font-size: 15px; background: transparent; }
+    .field .static { flex: 1; font-size: 15px; color: #333; }
+    .field .arrow { color: #ccc; }
+
+    .pf-actions { padding: 20px 16px; }
+    .pf-actions button { width: 100%; height: 46px; border-radius: 23px; background: #0c4da4; color: #fff; font-size: 16px; font-weight: 600; }
+    .pf-actions button:disabled { opacity: .55; }
+    .err { margin-top: 10px; color: #df1119; font-size: 13px; text-align: center; min-height: 18px; }
+    .badge { display: inline-block; font-size: 11px; color: #a8812a; background: #fbf3e2; border-radius: 3px; padding: 1px 6px; margin-left: 6px; }
+  </style>
+</head>
+<body class="page">
+  <div class="pf-head">
+    <div class="back" onclick="history.back()">‹</div>
+    <div class="title">个人资料</div>
+  </div>
+  <div id="wrap"><div style="padding:60px 20px;text-align:center;color:#999;">加载中…</div></div>
+
+  <script src="/h5/js/api.js"></script>
+  <script>
+    API.renderTabBar();
+
+    if (!API.AuthAPI.signedIn()) {
+      location.replace('/h5/login.html?returnTo=' + encodeURIComponent(location.pathname));
+    }
+
+    let profile = null;
+    let avatarId = '';
+    let avatarPreview = '';
+
+    async function load() {
+      const wrap = document.getElementById('wrap');
+      try {
+        const center = await API.MemberAPI.center();
+        profile = center.profile || {};
+        avatarId = profile.avatar || '';
+        avatarPreview = avatarId ? '/api/member/media/' + avatarId : '/h5/assets/account-avatar.png';
+        render();
+      } catch (err) {
+        if (err.code === 401) { location.replace('/h5/login.html?returnTo=' + encodeURIComponent(location.pathname)); return; }
+        wrap.innerHTML = `<div style="padding:60px 20px;text-align:center;color:#999;">加载失败：${API.escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function render() {
+      const p = profile;
+      document.getElementById('wrap').innerHTML = `
+        <div class="pf-avatar">
+          <img id="avatarImg" src="${API.escapeHtml(avatarPreview)}" alt="" onerror="this.src='/h5/assets/account-avatar.png'">
+          <label class="tip" for="avatarFile">点击更换头像</label>
+          <input type="file" id="avatarFile" accept="image/png,image/jpeg,image/webp">
+        </div>
+
+        <div class="pf-card">
+          <div class="field"><label>会员号</label><div class="static">${API.escapeHtml(p.memberId || '')}</div></div>
+          <div class="field"><label>会员等级</label><div class="static">${API.escapeHtml(p.level || '普通会员')}${p.merchantBadge ? '<span class="badge">' + API.escapeHtml(p.memberTypeLabel || '商家会员') + '</span>' : ''}</div></div>
+          <div class="field"><label>昵称</label><input id="fName" maxlength="30" value="${API.escapeHtml(p.name || '')}" placeholder="请输入昵称"></div>
+          <div class="field"><label>手机号</label><div class="static">${p.phone ? API.escapeHtml(String(p.phone).replace(/^(\d{3})\d{4}(\d{4})$/, '$1****$2')) : '未绑定'}<a href="/h5/member-center.html?view=security" style="color:#0c4da4;margin-left:10px;font-size:13px;">修改</a></div></div>
+          <div class="field"><label>性别</label><input id="fGender" readonly value="${API.escapeHtml(p.gender || '保密')}" style="cursor:pointer;"></div>
+          <div class="field"><label>生日</label><input id="fBirthday" type="date" value="${API.escapeHtml(p.birthday || '')}"></div>
+        </div>
+
+        <div class="pf-card">
+          <div class="field" style="align-items:flex-start;padding:12px 0;">
+            <label style="padding-top:2px;">个性签名</label>
+            <input id="fBio" maxlength="100" value="${API.escapeHtml(p.bio || '')}" placeholder="一句话介绍自己">
+          </div>
+        </div>
+
+        <div class="pf-actions">
+          <button id="saveBtn">保存</button>
+          <div class="err" id="err"></div>
+        </div>
+      `;
+
+      // 头像上传
+      document.getElementById('avatarFile').addEventListener('change', uploadAvatar);
+      // 性别轮换
+      const genderEl = document.getElementById('fGender');
+      genderEl.addEventListener('click', () => {
+        const order = ['保密', '男', '女'];
+        const i = order.indexOf(genderEl.value);
+        genderEl.value = order[(i + 1) % order.length];
+      });
+      document.getElementById('saveBtn').addEventListener('click', save);
+    }
+
+    async function uploadAvatar(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      if (file.size > 5 * 1024 * 1024) { alert('图片需小于 5MB'); return; }
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const base64 = String(reader.result).split(',')[1] || '';
+        try {
+          const row = await API.MemberAPI.uploadImage(base64, file.name);
+          avatarId = row.id;
+          avatarPreview = '/api/member/media/' + avatarId;
+          document.getElementById('avatarImg').src = avatarPreview;
+        } catch (err) { alert('头像上传失败：' + err.message); }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function save() {
+      const btn = document.getElementById('saveBtn');
+      const errEl = document.getElementById('err');
+      errEl.textContent = '';
+      btn.disabled = true; btn.textContent = '保存中...';
+      try {
+        await API.MemberAPI.updateProfile({
+          version: profile.version,
+          name: document.getElementById('fName').value.trim(),
+          // 手机号只能走「账户与安全」的短信验证码绑定，资料保存只回传当前值，避免绕过验证
+          phone: profile.phone || '',
+          bio: document.getElementById('fBio').value.trim(),
+          gender: document.getElementById('fGender').value,
+          birthday: document.getElementById('fBirthday').value,
+          avatar: avatarId
+        });
+        alert('资料已保存');
+        await load();
+      } catch (err) {
+        errEl.textContent = err.message;
+      } finally {
+        btn.disabled = false; btn.textContent = '保存';
+      }
+    }
+
+    load();
+  </script>
+</body>
+</html>

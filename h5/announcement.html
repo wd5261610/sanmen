@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>公告</title>
+  <link rel="stylesheet" href="/h5/css/style.css">
+  <style>
+    .an-head { position: sticky; top: 0; z-index: 12; background: #0c4da4; color: #fff; padding: 12px 14px; display: flex; align-items: center; }
+    .an-head .back { width: 36px; font-size: 20px; line-height: 1; }
+    .an-head .title { flex: 1; font-size: 16px; font-weight: 600; text-align: center; margin-right: 36px; }
+    .an-list { padding: 12px; }
+    .an-card { background: #fff; border-radius: 10px; padding: 14px; margin-bottom: 10px; }
+    .an-card .top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+    .an-card .name { font-size: 15px; font-weight: 600; color: #222; }
+    .an-card .time { flex-shrink: 0; font-size: 12px; color: #999; }
+    .an-card .content { margin-top: 8px; font-size: 13px; color: #555; line-height: 1.8; white-space: pre-wrap; }
+    .an-card .tag { display: inline-block; margin-top: 10px; font-size: 11px; color: #0c4da4; background: #eef4fd; border-radius: 3px; padding: 1px 6px; }
+    .empty { padding: 60px 20px; text-align: center; color: #999; font-size: 14px; }
+  </style>
+</head>
+<body class="page">
+  <div class="an-head">
+    <div class="back" onclick="history.back()">‹</div>
+    <div class="title">公告</div>
+  </div>
+  <div class="an-list" id="list"><div class="empty">加载中…</div></div>
+
+  <script src="/h5/js/api.js"></script>
+  <script>
+    API.renderTabBar();
+    const scope = API.getQuery('scope');
+    const scopeLabel = { home: '首页公告', discover: '好物优选' };
+
+    (async () => {
+      const list = document.getElementById('list');
+      try {
+        const rows = await API.MemberAPI.announcements(scope || '');
+        const items = Array.isArray(rows) ? rows : [];
+        if (!items.length) { list.innerHTML = '<div class="empty">暂无公告</div>'; return; }
+        list.innerHTML = items
+          .sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')))
+          .map(r => `
+            <div class="an-card">
+              <div class="top">
+                <div class="name">${API.escapeHtml(r.name || '公告')}</div>
+                <div class="time">${API.escapeHtml(String(r.updatedAt || r.createdAt || '').slice(0, 10))}</div>
+              </div>
+              <div class="content">${API.escapeHtml(r.content || '')}</div>
+              ${scopeLabel[r.scope] ? `<span class="tag">${scopeLabel[r.scope]}</span>` : ''}
+            </div>
+          `).join('');
+      } catch (err) {
+        list.innerHTML = `<div class="empty">加载失败：${API.escapeHtml(err.message)}</div>`;
+      }
+    })();
+  </script>
+</body>
+</html>

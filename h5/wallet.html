@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>我的钱包</title>
+  <link rel="stylesheet" href="/h5/css/style.css">
+  <style>
+    .wl-head { position: sticky; top: 0; z-index: 12; background: #0c4da4; color: #fff; padding: 12px 14px; display: flex; align-items: center; }
+    .wl-head .back { width: 36px; font-size: 20px; line-height: 1; }
+    .wl-head .title { flex: 1; font-size: 16px; font-weight: 600; text-align: center; margin-right: 36px; }
+
+    .wl-tabs { display: flex; background: #fff; border-bottom: 1px solid #f0f0f0; }
+    .wl-tabs div { flex: 1; text-align: center; font-size: 13px; color: #666; padding: 12px 0; }
+    .wl-tabs div.active { color: #0c4da4; font-weight: 600; position: relative; }
+    .wl-tabs div.active::after { content: ""; position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: 26px; height: 2px; background: #0c4da4; }
+
+    .wl-sum { background: linear-gradient(160deg, #0c4da4, #2f74cf); color: #fff; padding: 18px 16px 20px; }
+    .wl-sum .label { font-size: 13px; opacity: .9; }
+    .wl-sum .value { margin-top: 6px; font-size: 34px; font-weight: 700; font-family: "Roboto", Arial, sans-serif; }
+    .wl-sum .sub { display: flex; gap: 18px; margin-top: 12px; font-size: 12px; opacity: .92; }
+
+    .wl-filter { display: flex; align-items: center; gap: 8px; background: #fff; padding: 12px 14px; }
+    .wl-filter input { flex: 1; font-size: 12px; color: #555; border: 1px solid #eee; border-radius: 6px; padding: 8px; }
+    .wl-filter button { flex-shrink: 0; font-size: 13px; color: #fff; background: #0c4da4; border-radius: 6px; padding: 8px 14px; }
+
+    .wl-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; background: #fff; padding: 12px 14px; border-bottom: 1px solid #f5f5f5; }
+    .wl-row .meta { flex: 1; min-width: 0; }
+    .wl-row .memo { font-size: 14px; color: #222; line-height: 1.4; }
+    .wl-row .time { margin-top: 4px; font-size: 11px; color: #aaa; }
+    .wl-row .amt { flex-shrink: 0; font-size: 15px; font-weight: 600; font-family: "Roboto", Arial, sans-serif; }
+    .wl-row .amt.plus { color: #1a7f4b; }
+    .wl-row .amt.minus { color: #df1119; }
+    .wl-more { text-align: center; padding: 16px; font-size: 13px; color: #0c4da4; }
+    .empty { padding: 50px 20px; text-align: center; color: #999; font-size: 13px; }
+  </style>
+</head>
+<body class="page">
+  <div class="wl-head">
+    <div class="back" onclick="history.back()">‹</div>
+    <div class="title">我的钱包</div>
+  </div>
+
+  <div class="wl-tabs" id="tabs">
+    <div data-c="currency_cny" class="active">抵扣券</div>
+    <div data-c="currency_xfq">消费券</div>
+    <div data-c="currency_lmt">消费积分</div>
+    <div data-c="currency_bdjf">算力积分</div>
+  </div>
+
+  <div class="wl-sum">
+    <div class="label" id="sumLabel">抵扣券余额</div>
+    <div class="value" id="sumValue">—</div>
+    <div class="sub">
+      <span id="sumAvailable">可用 —</span>
+      <span id="sumFrozen">冻结 —</span>
+    </div>
+  </div>
+
+  <div class="wl-filter">
+    <input type="date" id="from">
+    <input type="date" id="to">
+    <button id="queryBtn">查询</button>
+  </div>
+
+  <div id="list"><div class="empty">加载中…</div></div>
+  <div class="wl-more" id="more" style="display:none;">加载更多</div>
+
+  <script src="/h5/js/api.js"></script>
+  <script>
+    API.renderTabBar();
+
+    if (!API.AuthAPI.signedIn()) {
+      location.replace('/h5/login.html?returnTo=' + encodeURIComponent(location.pathname));
+    }
+
+    let currency = 'currency_cny';
+    let page = 1;
+    let hasMore = true;
+    let loading = false;
+    let rows = [];
+
+    const listEl = document.getElementById('list');
+    const moreEl = document.getElementById('more');
+
+    function fmtMoney(v) {
+      const n = Number(v || 0);
+      return (n > 0 ? '+' : '') + n.toFixed(2);
+    }
+
+    function renderSummary(data) {
+      document.getElementById('sumLabel').textContent = (data.label || '') + '余额';
+      document.getElementById('sumValue').textContent = data.value !== undefined ? data.value : '—';
+      document.getElementById('sumAvailable').textContent = '可用 ' + (data.available !== undefined ? data.available : '—');
+      const frozen = Number(data.frozenUnits || 0) > 0 ? data.frozen : '0.00';
+      document.getElementById('sumFrozen').textContent = '冻结 ' + frozen;
+    }
+
+    function renderRows(reset) {
+      if (reset) listEl.innerHTML = '';
+      if (!rows.length && reset) { listEl.innerHTML = '<div class="empty">暂无明细</div>'; return; }
+      listEl.insertAdjacentHTML('beforeend', rows.map(r => {
+        const n = Number(r.money || 0);
+        const cls = n > 0 ? 'plus' : (n < 0 ? 'minus' : '');
+        return `<div class="wl-row">
+          <div class="meta">
+            <div class="memo">${API.escapeHtml(r.memo || r.type || '账户变动')}</div>
+            <div class="time">${API.escapeHtml(String(r.createdAt || '').replace('T', ' ').slice(0, 16))} · 余 ${API.escapeHtml(String(r.after || ''))}</div>
+          </div>
+          <div class="amt ${cls}">${fmtMoney(n)}</div>
+        </div>`;
+      }).join(''));
+    }
+
+    async function load(reset = true) {
+      if (loading) return;
+      if (reset) { page = 1; hasMore = true; rows = []; listEl.innerHTML = '<div class="empty">加载中…</div>'; }
+      loading = true;
+      try {
+        const params = { currency, page, limit: 20 };
+        if (document.getElementById('from').value) params.from = document.getElementById('from').value;
+        if (document.getElementById('to').value) params.to = document.getElementById('to').value;
+        const data = await API.MemberAPI.wallet(params);
+        if (reset) renderSummary(data);
+        const pageRows = data.rows || [];
+        rows = pageRows;
+        renderRows(reset);
+        hasMore = page * (data.limit || 20) < Number(data.total || 0);
+        page++;
+        moreEl.style.display = hasMore ? 'block' : 'none';
+      } catch (err) {
+        if (err.code === 401) { location.replace('/h5/login.html?returnTo=' + encodeURIComponent(location.pathname)); return; }
+        if (reset) listEl.innerHTML = `<div class="empty">加载失败：${API.escapeHtml(err.message)}</div>`;
+        moreEl.style.display = 'none';
+      } finally {
+        loading = false;
+      }
+    }
+
+    document.querySelectorAll('#tabs div').forEach(el => {
+      el.addEventListener('click', () => {
+        currency = el.dataset.c;
+        document.querySelectorAll('#tabs div').forEach(d => d.classList.toggle('active', d === el));
+        load(true);
+      });
+    });
+    document.getElementById('queryBtn').addEventListener('click', () => load(true));
+    moreEl.addEventListener('click', () => load(false));
+
+    load(true);
+  </script>
+</body>
+</html>

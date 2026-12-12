@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>核销台</title>
+  <link rel="stylesheet" href="/h5/css/style.css">
+  <style>
+    .vt-head { position: sticky; top: 0; z-index: 12; background: #0c4da4; color: #fff; padding: 12px 14px; display: flex; align-items: center; gap: 8px; }
+    .vt-head .title { flex: 1; font-size: 16px; font-weight: 600; }
+    .vt-head .out { font-size: 12px; opacity: .9; border: 1px solid rgba(255,255,255,.6); border-radius: 12px; padding: 4px 10px; }
+
+    .login-wrap { min-height: 100vh; background: #fff; padding: 0 24px; }
+    .login-brand { padding: 64px 0 28px; text-align: center; }
+    .login-brand h1 { font-size: 22px; font-weight: 600; color: #0c4da4; }
+    .login-brand p { margin-top: 8px; color: #8a8a8a; font-size: 13px; }
+    .field { display: flex; align-items: center; border-bottom: 1px solid #eee; height: 52px; }
+    .field label { flex-shrink: 0; width: 72px; font-size: 14px; color: #666; }
+    .field input { flex: 1; border: none; outline: none; font-size: 16px; background: transparent; }
+    .login-btn { width: 100%; height: 48px; margin-top: 26px; border-radius: 24px; background: #0c4da4; color: #fff; font-size: 16px; font-weight: 600; }
+    .login-btn:disabled { opacity: .55; }
+    .err { margin-top: 12px; color: #df1119; font-size: 13px; text-align: center; min-height: 18px; }
+
+    .vt-card { background: #fff; margin: 10px 12px 0; border-radius: 10px; padding: 14px; }
+    .vt-card h3 { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+    .vt-venue { font-size: 13px; color: #666; line-height: 1.7; }
+    .vt-kinds { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .vt-kinds span { font-size: 11px; color: #0c4da4; background: #eef4fd; border-radius: 3px; padding: 2px 7px; }
+
+    .scan-row { display: flex; gap: 8px; }
+    .scan-row input { flex: 1; min-width: 0; border: 1px solid #ececec; border-radius: 8px; padding: 11px; font-size: 14px; outline: none; background: #fbfbfc; }
+    .scan-row button { flex-shrink: 0; font-size: 14px; color: #fff; background: #0c4da4; border-radius: 8px; padding: 0 16px; }
+    .scan-row button.cam { background: #2f74cf; }
+
+    .tk { border-top: 1px solid #f4f4f4; padding-top: 10px; margin-top: 10px; }
+    .tk .top { display: flex; justify-content: space-between; font-size: 13px; color: #666; }
+    .tk .name { font-size: 15px; font-weight: 600; color: #222; margin-top: 4px; }
+    .tk .warn { margin-top: 6px; font-size: 12px; color: #c0392b; }
+    .item { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px dashed #f0f0f0; }
+    .item:last-child { border-bottom: none; }
+    .item .nm { flex: 1; min-width: 0; font-size: 14px; color: #222; }
+    .item .rest { font-size: 12px; color: #888; flex-shrink: 0; }
+    .item .go { flex-shrink: 0; font-size: 13px; color: #fff; background: #df1119; border-radius: 14px; padding: 6px 14px; }
+    .item .go:disabled { background: #ccc; }
+    .elsewhere { margin-top: 10px; font-size: 12px; color: #8a6100; background: #fff8e6; border: 1px solid #f3dca6; border-radius: 8px; padding: 10px; line-height: 1.7; }
+
+    .rec { display: flex; justify-content: space-between; font-size: 13px; color: #666; padding: 8px 0; border-bottom: 1px solid #f7f7f7; }
+    .empty { padding: 24px 10px; text-align: center; color: #999; font-size: 13px; }
+
+    .cam-mask { position: fixed; inset: 0; background: #000; z-index: 200; display: none; }
+    .cam-mask.show { display: block; }
+    .cam-mask video { width: 100%; height: 100%; object-fit: cover; }
+    .cam-mask .hint { position: absolute; left: 0; right: 0; bottom: 40px; text-align: center; color: #fff; font-size: 14px; }
+    .cam-mask .close { position: absolute; top: 24px; right: 20px; color: #fff; font-size: 26px; }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+
+  <div class="cam-mask" id="camMask">
+    <video id="camVideo" playsinline muted></video>
+    <div class="close" id="camClose">×</div>
+    <div class="hint">将券码二维码对准取景框</div>
+  </div>
+
+  <script src="/h5/js/api.js"></script>
+  <script>
+    const app = document.getElementById('app');
+    let profile = null;
+    let currentCode = '';
+    let scanTimer = null;
+    let mediaStream = null;
+
+    /* ===== 登录 ===== */
+    function renderLogin() {
+      app.innerHTML = `
+        <div class="login-wrap">
+          <div class="login-brand">
+            <h1>核销台</h1>
+            <p>门店 / 核销点专用，请使用平台分配的账号登录</p>
+          </div>
+          <div class="field"><label>账号</label><input id="u" autocomplete="username" placeholder="核销点账号"></div>
+          <div class="field"><label>密码</label><input id="p" type="password" autocomplete="current-password" placeholder="登录密码"></div>
+          <div class="err" id="err"></div>
+          <button class="login-btn" id="btn">登录</button>
+        </div>`;
+      document.getElementById('btn').addEventListener('click', doLogin);
+      document.getElementById('p').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+    }
+
+    async function doLogin() {
+      const username = document.getElementById('u').value.trim();
+      const password = document.getElementById('p').value;
+      const err = document.getElementById('err');
+      if (!username || !password) { err.textContent = '请填写账号与密码'; return; }
+      const btn = document.getElementById('btn');
+      btn.disabled = true; btn.textContent = '登录中...';
+      try {
+        await API.VenueAPI.login(username, password);
+        await boot();
+      } catch (e) {
+        err.textContent = e.message;
+        btn.disabled = false; btn.textContent = '登录';
+      }
+    }
+
+    /* ===== 主界面 ===== */
+    async function boot() {
+      if (!API.VenueAPI.signedIn()) { renderLogin(); return; }
+      try {
+        profile = await API.VenueAPI.profile();
+        renderConsole();
+        loadRecords();
+      } catch (e) {
+        if (e.code === 401 || e.code === 403) { API.VenueAPI.logout(); renderLogin(); return; }
+        app.innerHTML = `<div class="empty">加载失败：${API.escapeHtml(e.message)}</div>`;
+      }
+    }
+
+    function renderConsole() {
+      const kinds = (profile.allowedKinds || []).map(k => `<span>${API.escapeHtml(k.kindName)}</span>`).join('');
+      app.innerHTML = `
+        <div class="vt-head">
+          <div class="title">核销台</div>
+          <div class="out" id="logout">退出</div>
+        </div>
+
+        <div class="vt-card">
+          <h3>${API.escapeHtml(profile.name || '核销点')}</h3>
+          <div class="vt-venue">${API.escapeHtml(profile.typeName || '')}${profile.address ? ' · ' + API.escapeHtml(profile.address) : ''}</div>
+          <div class="vt-kinds">${kinds || '<span>暂无可核权益</span>'}</div>
+        </div>
+
+        <div class="vt-card">
+          <h3>扫码 / 输入券码</h3>
+          <div class="scan-row">
+            <input id="code" placeholder="输入或粘贴券码" autocomplete="off">
+            <button class="cam" id="camBtn">扫码</button>
+            <button id="inspectBtn">查询</button>
+          </div>
+          <div id="result"></div>
+        </div>
+
+        <div class="vt-card">
+          <h3>最近核销</h3>
+          <div id="records"><div class="empty">加载中…</div></div>
+        </div>
+      `;
+      document.getElementById('logout').addEventListener('click', () => { API.VenueAPI.logout(); renderLogin(); });
+      document.getElementById('inspectBtn').addEventListener('click', () => inspect());
+      document.getElementById('code').addEventListener('keydown', e => { if (e.key === 'Enter') inspect(); });
+      document.getElementById('camBtn').addEventListener('click', startScan);
+      document.getElementById('camClose').addEventListener('click', stopScan);
+    }
+
+    async function inspect() {
+      const code = document.getElementById('code').value.trim();
+      const box = document.getElementById('result');
+      if (!code) { box.innerHTML = '<div class="empty">请输入券码</div>'; return; }
+      box.innerHTML = '<div class="empty">查询中…</div>';
+      try {
+        const data = await API.VenueAPI.inspect(code);
+        currentCode = code;
+        renderInspect(data);
+      } catch (e) {
+        box.innerHTML = `<div class="empty">${API.escapeHtml(e.message)}</div>`;
+      }
+    }
+
+    function renderInspect(data) {
+      const box = document.getElementById('result');
+      const redeemable = data.redeemable || [];
+      const items = data.items || [];
+      const elsewhere = data.elsewhere || [];
+      box.innerHTML = `
+        <div class="tk">
+          <div class="top"><span>${API.escapeHtml(data.productName || '权益包')}</span><span>第 ${data.ticket?.seq || '-'} 张</span></div>
+          <div class="name">${API.escapeHtml(data.memberName || '会员')}</div>
+          <div class="top"><span>订单 ${API.escapeHtml(String(data.orderId || '').slice(-10))}</span><span>有效期至 ${API.escapeHtml(String(data.ticket?.expireAt || '').slice(0, 10))}</span></div>
+          ${data.expired ? '<div class="warn">该券已过期，无法核销</div>' : ''}
+        </div>
+        ${items.length ? items.map(it => `
+          <div class="item">
+            <div class="nm">${API.escapeHtml(it.kindName || it.kind)}</div>
+            <div class="rest">剩 ${it.remaining} / ${it.totalQty}</div>
+            <button class="go" data-item="${API.escapeHtml(it.id)}" ${(!it.remaining || data.expired) ? 'disabled' : ''}>核销</button>
+          </div>
+        `).join('') : '<div class="empty">本券在本核销点没有可核项目</div>'}
+        ${elsewhere.length ? `<div class="elsewhere">以下权益本场所不能核：${elsewhere.map(e => API.escapeHtml(e.kindName) + '（剩 ' + e.remaining + '，' + API.escapeHtml(e.scopeLabel || '其他场所') + '）').join('；')}</div>` : ''}
+      `;
+      box.querySelectorAll('[data-item]').forEach(btn => {
+        btn.addEventListener('click', () => redeem(btn.dataset.item, btn));
+      });
+    }
+
+    async function redeem(itemId, btn) {
+      if (!confirm('确认核销 1 次？')) return;
+      btn.disabled = true; btn.textContent = '核销中...';
+      try {
+        await API.VenueAPI.redeem({ code: currentCode, itemId, qty: 1 });
+        alert('核销成功');
+        inspect();
+        loadRecords();
+      } catch (e) {
+        alert('核销失败：' + e.message);
+        btn.disabled = false; btn.textContent = '核销';
+      }
+    }
+
+    async function loadRecords() {
+      const box = document.getElementById('records');
+      if (!box) return;
+      try {
+        const rows = await API.VenueAPI.redemptions();
+        const items = Array.isArray(rows) ? rows : [];
+        box.innerHTML = items.length
+          ? items.slice(0, 20).map(r => `
+              <div class="rec">
+                <span>${API.escapeHtml(r.kindName || r.kind)} × ${r.qty}</span>
+                <span>${API.escapeHtml(String(r.at || '').replace('T', ' ').slice(5, 16))}</span>
+              </div>`).join('')
+          : '<div class="empty">暂无核销记录</div>';
+      } catch (e) {
+        box.innerHTML = `<div class="empty">${API.escapeHtml(e.message)}</div>`;
+      }
+    }
+
+    /* ===== 摄像头扫码（BarcodeDetector，需 HTTPS） ===== */
+    async function startScan() {
+      if (!('BarcodeDetector' in window)) { alert('当前浏览器不支持摄像头扫码，请手动输入券码'); return; }
+      try {
+        mediaStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        const video = document.getElementById('camVideo');
+        video.srcObject = mediaStream;
+        await video.play();
+        document.getElementById('camMask').classList.add('show');
+        const detector = new BarcodeDetector({ formats: ['qr_code'] });
+        scanTimer = setInterval(async () => {
+          try {
+            const codes = await detector.detect(video);
+            if (codes && codes.length && codes[0].rawValue) {
+              const raw = codes[0].rawValue;
+              stopScan();
+              document.getElementById('code').value = raw;
+              inspect();
+            }
+          } catch (e) { /* 单帧识别失败忽略 */ }
+        }, 400);
+      } catch (e) {
+        alert('无法打开摄像头：' + (e.message || e.name));
+        stopScan();
+      }
+    }
+
+    function stopScan() {
+      if (scanTimer) { clearInterval(scanTimer); scanTimer = null; }
+      if (mediaStream) { mediaStream.getTracks().forEach(t => t.stop()); mediaStream = null; }
+      document.getElementById('camMask').classList.remove('show');
+    }
+
+    boot();
+  </script>
+</body>
+</html>
