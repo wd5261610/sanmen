@@ -120,7 +120,7 @@ function validateOrderForPay(store, input, actor) {
   if (!order) fail('订单不存在', 404);
   if (order.memberId !== memberId) fail('无权支付该订单', 403);
   if (order.state !== 'unpaid') fail('该订单无需再支付');
-  if (order.reviewStatus === 'pending') fail('该订单金额较大，需平台人工审核通过后再支付', 409);
+  if (order.reviewStatus === 'pending') fail('该订单需平台人工审核通过后再支付', 409);
   if (order.reviewStatus === 'rejected') fail('该订单未通过平台审核，已不能支付', 409);
   if (!isWechatPayableOrder(order)) fail('该订单不支持在线支付，请改用现有支付方式', 409);
   if (order.promotionGroupId) {

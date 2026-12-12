@@ -489,15 +489,24 @@ export function createOrder(store, memberId, input) {
     const orderAmountCents = !group && selectedArea !== barterArea && !specialItems.length && paymentPolicy
       ? Math.max(0, Number(paymentPolicy.cashCents || 0) - randomDiscountCents)
       : null;
-    // 风控预警：同会员 10 分钟内再次提交同金额订单，必须留痕；大额订单转人工审核，
-    // 审核通过前支付接口会拒绝，避免“先收钱再发现异常”。
+    // 风控预警与限单：普通商城订单先做频率、未支付、每日单量和金额限制；
+    // 同会员 10 分钟内再次提交同金额订单必须留痕，开启审核开关后支付前转人工审核。
+    // 拼团、易货走各自资金链路，不套用普通商城的限单规则。
+    const riskApplicable = !group && selectedArea !== barterArea;
+    const memberOrders = store.orders(memberId);
     const reviewAmountCents = Number(orderAmountCents ?? orderGrossCents);
+    if (riskApplicable) assertOrderRiskLimits(memberOrders, memberId, reviewAmountCents);
     const repeatWindowMs = 10 * 60 * 1000;
-    const sameAmountRecent = store.orders(memberId).filter(o => o.state === 'unpaid'
+    const nowMs = Date.now();
+    const sameAmountRecent = memberOrders.filter(o => o.state !== 'cancelled'
       && Math.abs(Number(o.orderAmountCents ?? o.totalCents) - reviewAmountCents) <= 100
-      && Date.now() - Date.parse(o.createdAt) < repeatWindowMs);
-    const riskFlags = [...(sameAmountRecent.length ? ['same_amount_repeat'] : [])];
-    const reviewRequired = reviewAmountCents >= manualReviewCents();
+      && nowMs - Date.parse(o.createdAt) < repeatWindowMs);
+    const sameAmountReview = riskApplicable && orderRiskLimitsEnabled() && sameAmountReviewEnabled() && sameAmountRecent.length > 0;
+    const riskFlags = [
+      ...(sameAmountRecent.length ? ['same_amount_repeat'] : []),
+      ...(sameAmountReview ? ['same_amount_review'] : []),
+    ];
+    const reviewRequired = reviewAmountCents >= manualReviewCents() || sameAmountReview;
     const reviewStatus = reviewRequired ? 'pending' : 'approved';
     const testOrder = items.some(i => /测试|test/i.test(String(i.name || '')));
     const order = store.saveOrder({ id: 'HBX' + Date.now() + Math.random().toString(36).slice(2, 6).toUpperCase(), promotionGroupId: group?.id || '', requestId: requestSeed, memberId, memberName: member.name, shopId: items[0].shopId, state: 'unpaid', totalCents: orderGrossCents, ...(orderAmountCents > 0 ? { orderAmountCents, grossCents: orderGrossCents } : {}), freightCents: freight, ...(randomDiscountCents ? { randomDiscountCents } : {}), ...(selectedArea === barterArea ? { shippingCostCents: shippingCents } : {}), items, purchaseArea, paymentPolicy, ...(boostPolicy ? { boostPolicy } : {}), ...(referralRebate ? { rebate: referralRebate } : {}), ...(referralFrozen ? { referral: referralFrozen } : {}), ...(consumption || pickupEligibleItems(items) || Boolean(group) ? { fulfillment: pickup ? 'pickup' : 'delivery', paymentTradeNo: store.id('TX-') } : {}), ...(pickup ? { pickupMode: 'specific-point-v1', pickup: pickupPoint } : {}), ...(reviewRequired || riskFlags.length ? { reviewRequired, reviewStatus, riskFlags } : {}), ...(testOrder ? { testOrder: true } : {}), address: { name: address.name.trim(), phone: address.phone.trim(), address: address.address.trim() }, note: String(input.note || '').slice(0, 1000), orderType: 'goods', carrier: '', trackingNo: '' });
@@ -520,6 +529,51 @@ export const maxElectronicPercent = 50;
  * 每次调用现读环境变量：写成模块级常量后，任何在它之后加载的配置（测试夹具、启动脚本）
  * 都改不动门槛，只能靠导入顺序碰运气。 */
 export const manualReviewCents = () => Math.max(0, Number(process.env.FHBOSS_MANUAL_REVIEW_CENTS || 50000));
+/** 订单风控限单：默认开启，FHBOSS_RISK_LIMITS=0 可整体关闭；白名单里的会员不受限制。 */
+const riskInt = (key, fallback) => {
+  const raw = process.env[key];
+  if (raw === undefined || raw === '') return fallback;
+  const n = Math.floor(Number(raw));
+  return Number.isFinite(n) && n >= 0 ? n : fallback;
+};
+export const orderRiskLimitsEnabled = () => process.env.FHBOSS_RISK_LIMITS !== '0';
+export const orderCooldownSeconds = () => riskInt('FHBOSS_ORDER_COOLDOWN_SECONDS', 60);
+export const unpaidOrderLimit = () => riskInt('FHBOSS_UNPAID_ORDER_LIMIT', 2);
+export const dailyOrderLimit = () => riskInt('FHBOSS_DAILY_ORDER_LIMIT', 10);
+export const dailyAmountLimitCents = () => riskInt('FHBOSS_DAILY_AMOUNT_LIMIT_CENTS', 200000);
+export const sameAmountReviewEnabled = () => process.env.FHBOSS_SAME_AMOUNT_REVIEW !== '0';
+const riskWhitelist = () => new Set(String(process.env.FHBOSS_RISK_WHITELIST || '').split(/[,\s]+/).filter(Boolean));
+const shanghaiDay = value => {
+  const time = Date.parse(value);
+  return Number.isFinite(time) ? new Date(time).toLocaleDateString('en-CA', { timeZone: 'Asia/Shanghai' }) : '';
+};
+export function assertOrderRiskLimits(orders, memberId, amountCents) {
+  if (!orderRiskLimitsEnabled() || riskWhitelist().has(memberId)) return;
+  const active = orders.filter(order => order.state !== 'cancelled');
+  const now = Date.now();
+  const cooldown = orderCooldownSeconds();
+  if (cooldown > 0 && active.length) {
+    const latest = active.reduce((max, order) => {
+      const time = Date.parse(order.createdAt);
+      return Number.isFinite(time) ? Math.max(max, time) : max;
+    }, 0);
+    const wait = latest + cooldown * 1000 - now;
+    if (wait > 0) fail(`下单过于频繁，请 ${Math.ceil(wait / 1000)} 秒后再试`, 429);
+  }
+  const unpaidLimit = unpaidOrderLimit();
+  if (unpaidLimit > 0 && active.filter(order => order.state === 'unpaid').length >= unpaidLimit) {
+    fail('您有未支付订单，请先支付或取消后再下单', 429);
+  }
+  const today = shanghaiDay(new Date(now).toISOString());
+  const todayOrders = active.filter(order => shanghaiDay(order.createdAt) === today);
+  const countLimit = dailyOrderLimit();
+  if (countLimit > 0 && todayOrders.length >= countLimit) fail('今日下单次数已达上限，请明天再试', 429);
+  const amountLimit = dailyAmountLimitCents();
+  if (amountLimit > 0) {
+    const used = todayOrders.reduce((sum, order) => sum + Number(order.orderAmountCents ?? order.totalCents ?? 0), 0);
+    if (used + amountCents > amountLimit) fail('今日下单金额已达上限，请明天再试', 429);
+  }
+}
 export const afterSaleDays = lifecycleAfterSaleDays.delivery;
 export { autoReceiveDays };
 /** 售后期满时刻；未签收或无法判定返回 0（口径统一由 order-lifecycle 负责） */

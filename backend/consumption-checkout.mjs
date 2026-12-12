@@ -350,7 +350,7 @@ export function payConsumptionOrder(store, memberId, id, actor, input = {}) {
     const order = ownOrder(store, id, memberId);
     if (order.consumptionPayment && !order.consumptionPayment.returnedAt && ['shipping', 'receiving', 'commenting', 'completed'].includes(order.state)) return order;
     if (order.state !== 'unpaid') fail('当前订单不能付款', 409);
-    if (order.reviewStatus === 'pending') fail('该订单金额较大，需平台人工审核通过后再支付', 409);
+    if (order.reviewStatus === 'pending') fail('该订单需平台人工审核通过后再支付', 409);
     if (order.reviewStatus === 'rejected') fail('该订单未通过平台审核，已不能支付', 409);
     if (order.paymentPolicy.model === discoverModel || order.paymentPolicy.walletUnits) fail('历史余额付款已停用，请取消后重新下单', 410);
     const isBenefits = order.purchaseArea === 'benefits';
